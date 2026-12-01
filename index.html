@@ -770,7 +770,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-01T19:30';
+const APP_VERSION = '2026-12-01T19:45';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3357,7 +3357,7 @@ function bpItemHtml(b, i, pre){
   const src = b.d ? '<span class="pill good">connu par défaut</span>' : ms.length ? `<span class="pill acc">${ms.length} mission${ms.length>1?'s':''}</span>${okN ? `<span class="pill good">${okN} disponible${okN>1?'s':''} pour moi</span>` : ''}` : '<span class="pill">source inconnue</span>';
   const rows = b.sl.map(([slot, kind, name, q, minQ])=>`<tr><td class="muted">${esc(slot)}</td><td><b>${esc(name)}</b></td><td>${kind==='r' ? q.toLocaleString(LOC,{maximumFractionDigits:2})+' SCU' : '×'+q}</td><td>${minQ>1 ? '≥ '+minQ : '—'}</td><td>${bpWhere(kind, name)}${bpQualityHtml(name, minQ)}</td></tr>`).join('');
   const how = b.d ? '<p>Connu par défaut : tous les joueurs peuvent le fabriquer.</p>'
-    : ms.length ? `<div>${ms.map(x=>`<div>${x.st.st==='ok' ? '✅' : x.st.st==='over' ? '⏹' : '🔒'} <button class="lnk2" data-goms="${x.j}">${esc(x.m.t)}</button> <span class="muted">— ${esc(MS.F[x.m.f])}${x.m.s>=0 ? ' · '+esc(rankName(x.m.s,x.m.r0)) : ''}${x.m.sy.length ? ' · '+esc(x.m.sy.join(', ')) : ''}</span></div>`).join('')}</div><p class="hint">✅ disponible pour vous · 🔒 à débloquer · ⏹ plus proposée à votre rang (selon les rangs choisis dans la vue Missions). Le blueprint fait partie des récompenses possibles de la mission.</p>`
+    : ms.length ? `<div>${ms.map(x=>`<div>${x.st.st==='ok' ? '✅' : x.st.st==='over' ? '⏹' : '🔒'} <button class="lnk2" data-goms="${x.j}">${esc(x.m.t)}</button> <span class="muted">— ${esc(MS.F[x.m.f])}${x.m.s>=0 ? ' · '+esc(rankName(x.m.s,x.m.r0)) : ''}${x.m.sy.length ? ' · '+esc(x.m.sy.join(', ')) : ''}</span>${x.m.pre?.g || x.m.intro || x.m.un ? `<details class="mstree" data-mstree="${x.j}" style="margin:2px 0 6px 22px"><summary>🌳 Arbre : avant / après</summary><div></div></details>` : ''}</div>`).join('')}</div><p class="hint">✅ disponible pour vous · 🔒 à débloquer · ⏹ plus proposée à votre rang (selon les rangs choisis dans la vue Missions). Le blueprint fait partie des récompenses possibles de la mission.</p>`
     : '<p class="muted">Aucune mission ne le donne dans les données actuelles (butin, Wikelo, événement ou pas encore obtenable).</p>';
   return `<details class="msitem" id="${pre||'bp'}-${i}">
     <summary><button class="star${fol?' on':''}" data-bpfollow="${i}" title="${fol?'Ne plus suivre':'Suivre ce blueprint'}">${fol?'★':'☆'}</button><span class="mt">${esc(b.n)}</span><span class="pill">${esc(bpCat(b))}</span>${b.mf ? `<span class="pill">${esc(b.mf)}</span>` : ''}${src}<span class="mr muted">⏱ ${b.t>=60 ? Math.round(b.t/60)+' min' : b.t+' s'}</span></summary>
