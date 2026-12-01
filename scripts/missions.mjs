@@ -11,7 +11,10 @@
 //            pre: { n: nombre de missions à finir, g: [missions qui débloquent] } | { ev: événement, pts: points },
 //            intro: [missions d'introduction à finir], un: [missions débloquées], lk: [blocages de réputation], bp: nb de pools de blueprints,
 //            li: [tous les lieux de la mission, index dans LL], z: [zones où elle se déroule, index dans Z],
-//            se: index de sa série dans SE }
+//            se: index de sa série dans SE,
+//            en: [configurations de vaisseaux (3 max)], chaque configuration = [[rôle, index dans SP, min, max, [index dans CM]], …],
+//            ho: [[marchandise, SCU min, SCU max, caisse max (SCU, 0 = libre)], …] (hauling) }
+//   SP[i] = [noms des vaisseaux possibles]   CM[i] = [nom du manifeste, remplissage min, max, [[ressource, probabilité], …]]
 //   SE[i] = [missions de la série, de la plus facile à la plus difficile] : même famille de contrats scmdb
 //           (ex. HeadHunters_ShipAmbush_*_Intro / _Easy / … / _Super), on progresse en montant de rang
 //   Z[i] = [clé scmdb, nom, système, [lieux principaux]]   zones de scmdb : une par planète de Stanton (avec lunes et L1–L5),
@@ -97,6 +100,28 @@ export function buildMissions(md, version) {
     llOfId.set(id, i); return i;
   };
 
+  // ---- Vaisseaux rencontrés et cargaisons (tables partagées) ----
+  const SP = [], spIdx = new Map(), CMt = [], cmIdx = new Map();
+  const spOf = id => { if (spIdx.has(id)) return spIdx.get(id); const l = md.shipPools?.[id]; const i = Array.isArray(l) && l.length ? SP.push([...l].sort()) - 1 : -1; spIdx.set(id, i); return i; };
+  const cmOf = key => {
+    if (cmIdx.has(key)) return cmIdx.get(key);
+    const k = key.split('/').pop(), c = md.cargoManifestPools?.[k];
+    let i = -1;
+    if (c) i = CMt.push([k, c.fillMin ?? 0, c.fillMax ?? 0, (c.resources || []).filter(r => r.name && !/^[0-9a-f]{8}$/.test(r.name)).map(r => [clean(r.name), +(+r.prob || 0).toFixed(3)])]) - 1;
+    cmIdx.set(key, i); return i;
+  };
+  const encOf = c => {
+    const gs = c.shipEncounters?.spawnConfig?.groups || [];
+    const out = [];
+    for (const g of gs) {
+      let mn = 0, mx = 0; const cms = new Set();
+      for (const w of g.waves || []) { mn += +w.minShips || 0; mx += +w.maxShips || 0; for (const sl of w.slots || []) for (const m of [].concat(sl.cargoManifest || [])) { const ci = cmOf(m); if (ci >= 0) cms.add(ci); } }
+      const sp = spOf(g.poolId); if (sp < 0) continue;
+      out.push([clean(g.role), sp, mn, mx, [...cms]]);
+    }
+    return out;
+  };
+
   const groups = [], gByKey = new Map(), gOfContract = new Map(), gByDebug = new Map();
   // Séries : contrats de la même famille avec un niveau de difficulté en suffixe
   const DIFF = ['Intro', 'VeryEasy', 'Easy', 'Medium', 'Hard', 'VeryHard', 'Super', 'Extreme'];
@@ -113,7 +138,7 @@ export function buildMissions(md, version) {
     let g = gByKey.get(key);
     if (!g) {
       g = { t: title, f, ty: clean(c.missionType), ca: c.category, s, r0, r1, u: [Infinity, 0], sy: new Set(), n: 0, rep: 0,
-            il: 0, once: 0, solo: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set(), li: new Set(), z: new Set() };
+            il: 0, once: 0, solo: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set(), li: new Set(), z: new Set(), _en: new Map(), _ho: new Map() };
       gByKey.set(key, g); groups.push(g);
     }
     g.n++;
@@ -137,6 +162,15 @@ export function buildMissions(md, version) {
     g.bp = Math.max(g.bp, (c.blueprintRewards || []).length);
     for (const br of (c.blueprintRewards || [])) for (const b of (md.blueprintPools?.[br.blueprintPool]?.blueprints || [])) g._bps.add(b.blueprintRecord);
     gOfContract.set(c.id, g); gByDebug.set(c.debugName, g);
+    const en = encOf(c); if (en.length) g._en.set(JSON.stringify(en), en);
+    const hos = Array.isArray(c.haulingOrders) ? c.haulingOrders : (c.haulingOrders?.options || []).flat();   // « or » : une des options
+    for (const h of hos) {
+      if (!h || typeof h !== 'object') continue;
+      const n = clean(md.resourcePools?.[h.resource]?.name); if (!n) continue;
+      const cur = g._ho.get(n) || [n, Infinity, 0, 0];
+      cur[1] = Math.min(cur[1], +(h.minSCU ?? h.minAmount) || 0); cur[2] = Math.max(cur[2], +(h.maxSCU ?? h.maxAmount) || 0); cur[3] = Math.max(cur[3], h.maxContainerSize > 0 ? +h.maxContainerSize : 0);
+      g._ho.set(n, cur);
+    }
     const sm = SERIES_RE.exec(c.debugName || '');
     if (sm) {   // famille sans le système : HeadHunters_ShipAmbush_Stanton_Medium → HeadHunters_ShipAmbush
       const fam = c.debugName.slice(0, sm.index).split('_').filter(x => !SYS_TOKEN.test(x)).join('_');
@@ -162,6 +196,8 @@ export function buildMissions(md, version) {
     if (g.li.size) o.li = [...g.li].sort((a, b) => a - b);
     const zs = new Set(g.z); for (const li of g.li) for (const z of LL[li][2]) zs.add(z);
     if (zs.size) o.z = [...zs].sort((a, b) => a - b);
+    if (g._en.size) o.en = [...g._en.values()].slice(0, 3);
+    if (g._ho.size) o.ho = [...g._ho.values()].map(h => [h[0], h[1] === Infinity ? 0 : h[1], h[2], h[3]]);
     if (g.once) o.once = 1;
     if (g.solo) o.solo = 1;
     if (g.bp) o.bp = g.bp;
@@ -194,7 +230,7 @@ export function buildMissions(md, version) {
   }
   // Missions débloquées (sens inverse des prérequis)
   M.forEach((o, i) => { for (const j of [...(o.pre?.g || []), ...(o.intro || [])]) (M[j].un ||= []).includes(i) || M[j].un.push(i); });
-  const out = { v: version || md.version, S, F: facNames, Z, LL, SE, M };
+  const out = { v: version || md.version, S, F: facNames, Z, LL, SE, SP, CM: CMt, M };
   // Blueprints offerts par chaque mission (guid → missions), non publié tel quel : sert à relier les deux fichiers
   const bpGroups = new Map();
   groups.forEach((g, i) => { for (const b of g._bps) { if (!bpGroups.has(b)) bpGroups.set(b, []); bpGroups.get(b).push(i); } });
