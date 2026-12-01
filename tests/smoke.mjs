@@ -50,6 +50,10 @@ for (const [locale, width] of [['fr-FR', 1200], ['en-US', 390]]) {
       if (!(await page.$$eval('#cgBody .cgsize', d => d.length))) errors.push(`${locale} : aucune taille de caisse dans l'onglet Soutes`);
       if (!(await page.$$eval('#cgFitRes .cgres', d => d.length))) errors.push(`${locale} : pas de réponse à « mon contrat rentre ? »`);
       await page.click('#cgWantClear');
+      await page.fill('#cgSearch', 'Taurus'); await page.waitForTimeout(300);   // « Taurus » ne doit pas donner le « Centaurus »
+      const ships = await page.$$eval('#cgShip option', o => o.map(x => x.textContent));
+      if (!ships.length || ships.some(n => /Centaurus/.test(n))) errors.push(`${locale} : la recherche « Taurus » donne ${ships.join(', ')}`);
+      await page.fill('#cgSearch', '');
     }
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     if (sw > width + 2) errors.push(`${locale} ${width}px : défilement horizontal dans l'onglet ${tab} (${sw}px)`);
