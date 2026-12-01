@@ -377,10 +377,10 @@ details.uexsend label.chk input{width:auto}
     <button data-tab="contracts">📦 Contrats / Route <span class="cnt" id="contractCount" hidden>0</span></button>
     <button data-tab="cargo" title="Soutes : caisses par taille, « mon contrat rentre ? »">📐 Soutes</button>
     <button data-tab="resources" class="on">💎 Ressources</button>
-    <button data-tab="cart" title="Missions et blueprints sélectionnés avec 🛒 : où aller, quoi miner">🛒 Courses <span class="cnt" id="cartCount" hidden>0</span></button>
     <button data-tab="signatures">📶 Signatures</button>
     <button data-tab="location">📍 Lieu</button>
     <button data-tab="missions" title="Missions et blueprints">🎯 Missions / BP</button>
+    <button data-tab="cart" title="Missions et blueprints sélectionnés avec 🛒 : où aller, quoi miner">🛒 Courses <span class="cnt" id="cartCount" hidden>0</span></button>
     <button data-tab="checks">✅ Contrôles <span class="cnt" id="checkCount" hidden>0</span></button>
     <button data-tab="settings">⚙️ Réglages</button>
   </nav>
@@ -801,7 +801,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-01T22:00';
+const APP_VERSION = '2026-12-01T22:10';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
