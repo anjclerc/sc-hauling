@@ -10,7 +10,10 @@
 //            il: illégale, once: une seule fois, solo: non partageable,
 //            pre: { n: nombre de missions à finir, g: [missions qui débloquent] } | { ev: événement, pts: points },
 //            intro: [missions d'introduction à finir], un: [missions débloquées], lk: [blocages de réputation], bp: nb de pools de blueprints,
-//            li: [tous les lieux de la mission, index dans LL], z: [zones où elle se déroule, index dans Z] }
+//            li: [tous les lieux de la mission, index dans LL], z: [zones où elle se déroule, index dans Z],
+//            se: index de sa série dans SE }
+//   SE[i] = [missions de la série, de la plus facile à la plus difficile] : même famille de contrats scmdb
+//           (ex. HeadHunters_ShipAmbush_*_Intro / _Easy / … / _Super), on progresse en montant de rang
 //   Z[i] = [clé scmdb, nom, système, [lieux principaux]]   zones de scmdb : une par planète de Stanton (avec lunes et L1–L5),
 //          régions A à D de Pyro, Nyx ; plus « tout le système » pour les lieux sans zone précise
 //   LL[i] = [nom du lieu, type (Planet, Moon, Station, Outpost…), [zones]]
@@ -95,6 +98,11 @@ export function buildMissions(md, version) {
   };
 
   const groups = [], gByKey = new Map(), gOfContract = new Map(), gByDebug = new Map();
+  // Séries : contrats de la même famille avec un niveau de difficulté en suffixe
+  const DIFF = ['Intro', 'VeryEasy', 'Easy', 'Medium', 'Hard', 'VeryHard', 'Super', 'Extreme'];
+  const SERIES_RE = new RegExp(`_(${DIFF.join('|')})$`);
+  const SYS_TOKEN = /^(Stanton\d?|Pyro\d?|Nyx|PyroAndNyx|StantonAndPyro|StantonAndNyx|StantonPyroNyx|Region[A-D])$/;
+  const series = new Map();   // famille → Map(groupe → niveau)
   for (const c of live) {
     const st = c.minStanding ? rankOf.get(c.minStanding.guid) : null;
     const mx = c.maxStanding ? rankOf.get(c.maxStanding.guid) : null;
@@ -129,6 +137,14 @@ export function buildMissions(md, version) {
     g.bp = Math.max(g.bp, (c.blueprintRewards || []).length);
     for (const br of (c.blueprintRewards || [])) for (const b of (md.blueprintPools?.[br.blueprintPool]?.blueprints || [])) g._bps.add(b.blueprintRecord);
     gOfContract.set(c.id, g); gByDebug.set(c.debugName, g);
+    const sm = SERIES_RE.exec(c.debugName || '');
+    if (sm) {   // famille sans le système : HeadHunters_ShipAmbush_Stanton_Medium → HeadHunters_ShipAmbush
+      const fam = c.debugName.slice(0, sm.index).split('_').filter(x => !SYS_TOKEN.test(x)).join('_');
+      if (!series.has(fam)) series.set(fam, new Map());
+      const lvl = DIFF.indexOf(sm[1]);
+      const cur = series.get(fam).get(g);
+      if (cur == null || lvl < cur) series.get(fam).set(g, lvl);
+    }
   }
 
   const idx = new Map(groups.map((g, i) => [g, i]));
@@ -164,9 +180,21 @@ export function buildMissions(md, version) {
     if (intro.length) o.intro = [...new Set(intro)];
     return o;
   });
+  // Séries (au moins 2 titres différents), triées par niveau puis par rang
+  const SE = [];
+  for (const [, mp] of series) {
+    const items = [...mp].map(([g, lvl]) => ({ i: idx.get(g), lvl, g })).sort((a, b) => a.lvl - b.lvl || a.g.r0 - b.g.r0);
+    const seen = new Set(), list = [];
+    for (const x of items) { const k = x.g.t; if (seen.has(k)) continue; seen.add(k); list.push(x.i); }
+    if (list.length < 2) continue;
+    const key = list.join(',');
+    let si = SE.findIndex(l => l.join(',') === key);
+    if (si < 0) { si = SE.length; SE.push(list); }
+    for (const x of items) if (M[x.i].se == null) M[x.i].se = si;
+  }
   // Missions débloquées (sens inverse des prérequis)
   M.forEach((o, i) => { for (const j of [...(o.pre?.g || []), ...(o.intro || [])]) (M[j].un ||= []).includes(i) || M[j].un.push(i); });
-  const out = { v: version || md.version, S, F: facNames, Z, LL, M };
+  const out = { v: version || md.version, S, F: facNames, Z, LL, SE, M };
   // Blueprints offerts par chaque mission (guid → missions), non publié tel quel : sert à relier les deux fichiers
   const bpGroups = new Map();
   groups.forEach((g, i) => { for (const b of g._bps) { if (!bpGroups.has(b)) bpGroups.set(b, []); bpGroups.get(b).push(i); } });
