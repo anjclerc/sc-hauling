@@ -42,7 +42,7 @@ for (const [locale, width] of [['fr-FR', 1200], ['en-US', 390]]) {
   await page.addInitScript(() => localStorage.setItem('sch.welcomed', 'true'));
   await page.goto('https://anjclerc.github.io/sc-hauling/');
   await page.waitForTimeout(1500);
-  for (const tab of ['resources', 'contracts', 'cargo', 'signatures', 'location', 'missions', 'checks', 'settings']) {
+  for (const tab of ['resources', 'contracts', 'cargo', 'cart', 'signatures', 'location', 'missions', 'checks', 'settings']) {
     await page.click(`nav button[data-tab=${tab}]`); await page.waitForTimeout(700);
     if (tab === 'missions') { await page.click('.msmode button[data-msmode=bp]'); await page.waitForTimeout(1200); await page.click('.msmode button[data-msmode=missions]'); await page.waitForTimeout(500); }
     if (tab === 'cargo') {   // soutes : un vaisseau affiché, et le test « mon contrat rentre ? » donne une réponse

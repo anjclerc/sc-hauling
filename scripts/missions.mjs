@@ -9,7 +9,11 @@
 //            u: [récompense min, max] aUEC, bi: coût d'entrée (aUEC), ac: où l'accepter, lo: lieux de la mission (15 max, loN = total), sy: systèmes, n: nombre de variantes, rep: réputation gagnée,
 //            il: illégale, once: une seule fois, solo: non partageable,
 //            pre: { n: nombre de missions à finir, g: [missions qui débloquent] } | { ev: événement, pts: points },
-//            intro: [missions d'introduction à finir], un: [missions débloquées], lk: [blocages de réputation], bp: nb de pools de blueprints }
+//            intro: [missions d'introduction à finir], un: [missions débloquées], lk: [blocages de réputation], bp: nb de pools de blueprints,
+//            li: [tous les lieux de la mission, index dans LL], z: [zones où elle se déroule, index dans Z] }
+//   Z[i] = [clé scmdb, nom, système, [lieux principaux]]   zones de scmdb : une par planète de Stanton (avec lunes et L1–L5),
+//          régions A à D de Pyro, Nyx ; plus « tout le système » pour les lieux sans zone précise
+//   LL[i] = [nom du lieu, type (Planet, Moon, Station, Outpost…), [zones]]
 
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -34,6 +38,62 @@ export function buildMissions(md, version) {
   const live = (md.contracts || []).filter(c => !c.hideInMobiGlas && !c.parentId &&
     !(c.requiredScenarios?.length && !c.requiredScenarios.some(s => s.enabled)));
 
+  // ---- Zones (régions scmdb) et table des lieux ----
+  const ZONE_KEYS = ['Stanton1', 'Stanton2', 'Stanton3', 'Stanton4', 'RegionA', 'RegionB', 'RegionC', 'RegionD', 'Nyx'];
+  const SYS_ZONE = { Stanton: 'Stanton', Pyro: 'Pyro', Nyx: 'Nyx' };
+  const okName = n => n && !/^[@<]/.test(n);
+  const Z = [], zoneIdx = new Map(), zonesOfName = new Map();
+  for (const k of ZONE_KEYS) {
+    const r = md.regions?.[k]; if (!r) continue;
+    const locs = (r.locations || []).filter(l => okName(clean(l.name)));
+    const sys = r.system || 'Nyx';
+    const name = k.startsWith('Region') ? `Pyro ${k.slice(6)}` : k === 'Nyx' ? 'Nyx' : clean(locs[0]?.name);
+    const main = locs.filter(l => ['Planet', 'Moon', 'Station'].includes(l.navIcon) || /Station|Checkmate|Orbituary|Ruin|Gaslight|Rat's Nest|Patch City|Starlight/.test(l.name))
+      .map(l => clean(l.name)).filter(n => n !== name && !/Clinic|System$/.test(n));
+    zoneIdx.set(k, Z.length); Z.push([k, name, sys, [...new Set(main)].slice(0, 6)]);
+    for (const l of locs) { const n = clean(l.name); if (!zonesOfName.has(n)) zonesOfName.set(n, new Set()); zonesOfName.get(n).add(Z.length - 1); }
+  }
+  // Régions par planète de Pyro (lieux absents des régions A à D) → zone A à D de la planète
+  for (const [k, z] of [['Pyro1', 'RegionA'], ['Pyro2', 'RegionA'], ['Pyro3', 'RegionB'], ['Pyro5', 'RegionC'], ['Pyro6', 'RegionD']]) {
+    const zi = zoneIdx.get(z); if (zi == null) continue;
+    for (const l of (md.regions?.[k]?.locations || [])) { const n = clean(l.name); if (okName(n) && !zonesOfName.has(n)) zonesOfName.set(n, new Set([zi])); }
+  }
+  for (const sys of Object.keys(SYS_ZONE)) if (sys !== 'Nyx') { zoneIdx.set(sys, Z.length); Z.push([sys, `${sys} (tout le système)`, sys, []]); }
+  const zoneNames = [...zonesOfName.keys()].sort((a, b) => b.length - a.length);
+  // Villes, stations et sites connus absents des régions scmdb (contrôlé à la main le 01.12.2026)
+  const PLACE_RULES = [
+    [/Lorville|Everus Harbor|Teasa|HDPC|Stanton I\b|S1DC|Maria Pure of Heart|Ariel/, 'Stanton1'],
+    [/Orison|Seraphim|August Dunlow|Grim HEX|Kareah|Stanton II\b|S2DC/, 'Stanton2'],
+    [/Area ?18|Riker|Baijini|Stanton III\b|S3DC/, 'Stanton3'],
+    [/New Babbage|NB Int|Port Tressler|Stanton IV\b|S4DC|Sakura Sun/, 'Stanton4'],
+    [/RR_P3_/, 'RegionB'], [/Pyro 5[a-f] /, 'RegionC'],
+  ];
+  const wordIn = (n, w) => new RegExp('(^|[^A-Za-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z]|$)').test(n);
+  const zonesFor = v => {
+    const n = clean(v.name).replace(/^(ARC|CRU|HUR|MIC)-L(\d)\b/, '$1 L$2').replace(/^P(\d) L(\d)_/, 'PYR$1 L$2 ');
+    for (const k of [n, v.moon, v.planet].filter(Boolean)) if (zonesOfName.has(clean(k))) return [...zonesOfName.get(clean(k))];
+    const pre = zoneNames.find(x => x.length > 3 && n.startsWith(x + ' '));   // « Checkmate Clinic » → Checkmate
+    if (pre) return [...zonesOfName.get(pre)];
+    const rule = PLACE_RULES.find(([re]) => re.test(n));
+    if (rule && zoneIdx.has(rule[1])) return [zoneIdx.get(rule[1])];
+    const word = zoneNames.find(x => x.length >= 3 && wordIn(n, x));   // « the Cellin wreck site » → Cellin
+    if (word) return [...zonesOfName.get(word)];
+    const sz = v.system && zoneIdx.get(SYS_ZONE[v.system]);
+    return sz != null ? [sz] : [];
+  };
+  const LL = [], llByName = new Map(), llOfId = new Map();
+  const locIdx = id => {
+    if (llOfId.has(id)) return llOfId.get(id);
+    const v = md.locationPools?.[id], n = v && clean(v.name);
+    let i = -1;
+    if (v && okName(n)) {
+      const zs = zonesFor(v);
+      if (llByName.has(n)) { i = llByName.get(n); const e = LL[i]; e[2] = [...new Set([...e[2], ...zs])]; if (e[1] === 'Destination' && v.type !== 'Destination') e[1] = v.type; }
+      else { i = LL.length; llByName.set(n, i); LL.push([n, v.type, zs]); }
+    }
+    llOfId.set(id, i); return i;
+  };
+
   const groups = [], gByKey = new Map(), gOfContract = new Map(), gByDebug = new Map();
   for (const c of live) {
     const st = c.minStanding ? rankOf.get(c.minStanding.guid) : null;
@@ -45,7 +105,7 @@ export function buildMissions(md, version) {
     let g = gByKey.get(key);
     if (!g) {
       g = { t: title, f, ty: clean(c.missionType), ca: c.category, s, r0, r1, u: [Infinity, 0], sy: new Set(), n: 0, rep: 0,
-            il: 0, once: 0, solo: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set() };
+            il: 0, once: 0, solo: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set(), li: new Set(), z: new Set() };
       gByKey.set(key, g); groups.push(g);
     }
     g.n++;
@@ -54,7 +114,9 @@ export function buildMissions(md, version) {
     if (c.illegal) g.il = 1;
     if (c.buyIn > g.bi) g.bi = c.buyIn;
     for (const l of (c.prerequisites?.location || [])) if (l?.name && l.navIcon !== 'Star') g.ac.add(clean(l.name));   // un système entier n'est pas un lieu précis   // où accepter la mission
-    for (const id of [...(c.locations || []), ...(c.destinations || [])]) { const n = clean(md.locationPools?.[id]?.name); if (n) g.lo.add(n); }   // où elle se déroule
+    const ids = [...(c.locations || []), ...(c.destinations || []), ...(c.locationSets || []).flatMap(x => [...(x.locations || []), ...(x.destinations || [])])];
+    for (const id of ids) { const n = clean(md.locationPools?.[id]?.name); if (n) g.lo.add(n); const li = locIdx(id); if (li >= 0) g.li.add(li); }   // où elle se déroule
+    for (const r of (c.pyroRegion || [])) { const z = zoneIdx.get('Region' + r); if (z != null) g.z.add(z); }
     if (c.onceOnly) g.once = 1;
     if (c.canBeShared === false) g.solo = 1;
     const fr = md.factionRewardsPools?.[c.factionRewardsIndex];
@@ -81,6 +143,9 @@ export function buildMissions(md, version) {
     if (g.bi) o.bi = g.bi;
     if (g.ac.size) o.ac = [...g.ac].sort();
     if (g.lo.size) { const lo = [...g.lo].sort(); o.lo = lo.slice(0, 15); if (lo.length > 15) o.loN = lo.length; }
+    if (g.li.size) o.li = [...g.li].sort((a, b) => a - b);
+    const zs = new Set(g.z); for (const li of g.li) for (const z of LL[li][2]) zs.add(z);
+    if (zs.size) o.z = [...zs].sort((a, b) => a - b);
     if (g.once) o.once = 1;
     if (g.solo) o.solo = 1;
     if (g.bp) o.bp = g.bp;
@@ -101,7 +166,7 @@ export function buildMissions(md, version) {
   });
   // Missions débloquées (sens inverse des prérequis)
   M.forEach((o, i) => { for (const j of [...(o.pre?.g || []), ...(o.intro || [])]) (M[j].un ||= []).includes(i) || M[j].un.push(i); });
-  const out = { v: version || md.version, S, F: facNames, M };
+  const out = { v: version || md.version, S, F: facNames, Z, LL, M };
   // Blueprints offerts par chaque mission (guid → missions), non publié tel quel : sert à relier les deux fichiers
   const bpGroups = new Map();
   groups.forEach((g, i) => { for (const b of g._bps) { if (!bpGroups.has(b)) bpGroups.set(b, []); bpGroups.get(b).push(i); } });
