@@ -8,11 +8,14 @@
 //  - data/missions.json : missions (factions, rangs requis, prérequis, ce qu'elles débloquent) d'après scmdb (via son miroir GitHub).
 //  - data/sctrade.json : derniers prix relevés par la communauté de SC Trade Tools (14 derniers jours),
 //                        pour comparer avec UEX. Seulement si la variable d'environnement SCTT_ENABLED vaut "true".
+//  - data/cargo.json   : grilles cargo des vaisseaux et nombre de caisses par taille, d'après l'API du wiki Star Citizen
+//                        (api.star-citizen.wiki). Le fichier n'est réécrit que si les données changent.
 //  - data/meta.json    : date et résumé de la dernière mise à jour de chaque source.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { buildMining } from './mining.mjs';
 import { buildMissions } from './missions.mjs';
 import { buildBlueprints } from './blueprints.mjs';
+import { buildCargo } from './cargo.mjs';
 
 const UA = { 'User-Agent': 'SC-Hauling data updater (https://github.com/anjclerc/sc-hauling)' };
 const DATA = new URL('../data/', import.meta.url);
@@ -133,6 +136,21 @@ async function updateSctrade() {
 }
 
 await mkdir(DATA, { recursive: true });
+// ---------- api.star-citizen.wiki : grilles cargo ----------
+async function updateCargo() {
+  const vehicles = [];
+  for (let page = 1, last = 1; page <= last; page++) {
+    const r = await getJson(`https://api.star-citizen.wiki/api/v2/vehicles?page%5Bsize%5D=50&page%5Bnumber%5D=${page}`);
+    vehicles.push(...r.data);
+    last = r.meta?.last_page || 1;
+  }
+  const data = buildCargo(vehicles);
+  if (data.V.length < 50) throw new Error(`seulement ${data.V.length} vaisseaux avec une soute`);
+  const changed = JSON.stringify(await readJson('cargo.json')) !== JSON.stringify(data);
+  if (changed) await writeJson('cargo.json', data);
+  return { version: data.v, source: 'api.star-citizen.wiki', ships: data.V.length, changed };
+}
+
 const meta = (await readJson('meta.json')) || {};
 const now = new Date().toISOString();
 let failed = false;
@@ -140,6 +158,8 @@ try { const m = await updateMining(); meta.mining = { ...m, updated: m.changed ?
 catch (e) { failed = true; console.error('ÉCHEC scmdb minage :', e.message); }
 try { const m = await updateMissions(); meta.missions = { ...m, updated: m.changed ? now : (meta.missions?.updated || now) }; delete meta.missions.changed; }
 catch (e) { failed = true; console.error('ÉCHEC scmdb missions :', e.message); }
+try { const m = await updateCargo(); meta.cargo = { ...m, updated: m.changed ? now : (meta.cargo?.updated || now) }; delete meta.cargo.changed; }
+catch (e) { failed = true; console.error('ÉCHEC wiki grilles cargo :', e.message); }
 if (process.env.SCTT_ENABLED === 'true') {
   try { meta.sctrade = { ...(await updateSctrade()), updated: now }; }
   catch (e) { failed = true; console.error('ÉCHEC SC Trade Tools :', e.message); }

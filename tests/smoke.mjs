@@ -42,9 +42,15 @@ for (const [locale, width] of [['fr-FR', 1200], ['en-US', 390]]) {
   await page.addInitScript(() => localStorage.setItem('sch.welcomed', 'true'));
   await page.goto('https://anjclerc.github.io/sc-hauling/');
   await page.waitForTimeout(1500);
-  for (const tab of ['resources', 'contracts', 'signatures', 'location', 'missions', 'checks', 'settings']) {
+  for (const tab of ['resources', 'contracts', 'cargo', 'signatures', 'location', 'missions', 'checks', 'settings']) {
     await page.click(`nav button[data-tab=${tab}]`); await page.waitForTimeout(700);
     if (tab === 'missions') { await page.click('.msmode button[data-msmode=bp]'); await page.waitForTimeout(1200); await page.click('.msmode button[data-msmode=missions]'); await page.waitForTimeout(500); }
+    if (tab === 'cargo') {   // soutes : un vaisseau affiché, et le test « mon contrat rentre ? » donne une réponse
+      await page.fill('#cgWant input[data-cgs="1"]', '1'); await page.waitForTimeout(300);
+      if (!(await page.$$eval('#cgBody .cgsize', d => d.length))) errors.push(`${locale} : aucune taille de caisse dans l'onglet Soutes`);
+      if (!(await page.$$eval('#cgFitRes .cgres', d => d.length))) errors.push(`${locale} : pas de réponse à « mon contrat rentre ? »`);
+      await page.click('#cgWantClear');
+    }
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     if (sw > width + 2) errors.push(`${locale} ${width}px : défilement horizontal dans l'onglet ${tab} (${sw}px)`);
   }
