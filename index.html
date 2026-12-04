@@ -922,7 +922,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T18:10';
+const APP_VERSION = '2026-12-04T18:40';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3808,8 +3808,8 @@ function bpSub(b){
   return BP_ST[b.st] || b.st || 'Autres';
 }
 const bpOpen = new Set();   // nœuds ouverts de l'arbre (chemin « À pied|Armure|ADP »), en mémoire
-// Arbre : nœud = {xs: tous ses blueprints [{b, i}], kids: Map(nom → nœud) ou null pour le dernier niveau, max: le plus de mes matériaux utilisés}
-let bpTree = {xs:[], kids:new Map(), max:0};
+// Arbre : nœud = {xs: tous ses blueprints [{b, i}], kids: Map(nom → nœud) ou null pour le dernier niveau, best: meilleur score (tri)}
+let bpTree = {xs:[], kids:new Map(), best:1e6};
 const bpPath = b => [BP_GEAR[b.g] || b.g || 'Autres', BP_TYPE[b.ty] || b.ty || 'Autres', bpSub(b)];
 function bpNodeAt(key){ let n = bpTree; for(const part of key.split('|')){ n = n.kids?.get(part); if(!n) return null; } return n; }
 async function loadBlueprints(){
@@ -3981,14 +3981,16 @@ async function renderBlueprints(){
     && (!srcF || (srcF==='m' && b.m) || (srcF==='d' && b.d) || (srcF==='u' && !b.m && !b.d) || (srcF==='ok' && okFor(b)))
     && (!ownF || (ownF==='y') === bpOwned(b))
     && (!haveF || (haveF==='ok' ? !H(i).miss.length : haveF==='1' ? H(i).used && H(i).miss.length===1 : H(i).used > 0)));
-  // Avec mes matériaux : ceux qui en utilisent le plus d'abord, puis par ordre alphabétique
-  if(bpInvOn()) list.sort((a,c)=> H(c.i).used - H(a.i).used || a.b.n.localeCompare(c.b.n));
+  // Avec mes matériaux : fabricables d'abord, puis le moins d'ingrédients manquants, puis le plus de mes matériaux utilisés,
+  // puis ordre alphabétique ; ceux qui n'utilisent aucun de mes matériaux à la fin. Score : plus petit = mieux.
+  const sk = i => { const h = H(i); return h.used ? h.miss.length*100 - h.used : 1e6; };
+  if(bpInvOn()) list.sort((a,c)=> sk(a.i) - sk(c.i) || a.b.n.localeCompare(c.b.n));
   const canN = bpInvOn() ? BP.B.reduce((n,b,i)=>n + (!H(i).miss.length), 0) : 0;
   // Arbre des résultats
-  bpTree = {xs:[], kids:new Map(), max:0};
+  bpTree = {xs:[], kids:new Map(), best:1e6};
   const inv = bpInvOn();
-  list.forEach(x=>{ const u = inv ? H(x.i).used : 0, path = bpPath(x.b); let n = bpTree; n.xs.push(x);
-    path.forEach((part, d)=>{ if(!n.kids.has(part)) n.kids.set(part, {xs:[], kids: d < path.length-1 ? new Map() : null, max:0}); n = n.kids.get(part); n.xs.push(x); if(u > n.max) n.max = u; }); });
+  list.forEach(x=>{ const u = inv ? sk(x.i) : 1e6, path = bpPath(x.b); let n = bpTree; n.xs.push(x);
+    path.forEach((part, d)=>{ if(!n.kids.has(part)) n.kids.set(part, {xs:[], kids: d < path.length-1 ? new Map() : null, best:1e6}); n = n.kids.get(part); n.xs.push(x); if(u < n.best) n.best = u; }); });
   // Filtres changés : on referme tout, et on ouvre d'office quand il y a peu de résultats ou une seule catégorie
   const fkey = [q, cat, srcF, haveF, ownF, bpMission, JSON.stringify(bpInv)].join('|');
   if(fkey !== renderBlueprints.k){
@@ -4008,9 +4010,9 @@ function bpNodeCounts(xs){
     if(ok) html += `<span class="pill top">✅ ${ok}</span>`; if(one) html += `<span class="pill warn" title="Il manque 1 ingrédient">⚠️ ${one}</span>`; }
   return html;
 }
-// Enfants d'un nœud, triés : le plus de mes matériaux d'abord, puis alphabétique (« Taille 2 » avant « Taille 10 »)
+// Enfants d'un nœud, triés comme les blueprints (meilleur blueprint du groupe), puis alphabétique (« Taille 2 » avant « Taille 10 »)
 function bpKidsHtml(n, pre){
-  return [...n.kids.keys()].sort((a, c)=> n.kids.get(c).max - n.kids.get(a).max || a.localeCompare(c, undefined, {numeric:true})).map(name=>{
+  return [...n.kids.keys()].sort((a, c)=> n.kids.get(a).best - n.kids.get(c).best || a.localeCompare(c, undefined, {numeric:true})).map(name=>{
     const k = n.kids.get(name), key = pre ? pre+'|'+name : name, open = bpOpen.has(key);
     return `<details class="bpnode" data-bpn="${esc(key)}"${open ? ' open' : ''}><summary>${esc(name)} <span class="cnt">${bpNodeCounts(k.xs)}</span></summary><div class="bpnb">${open ? bpNodeBody(k, key) : ''}</div></details>`;
   }).join('');
