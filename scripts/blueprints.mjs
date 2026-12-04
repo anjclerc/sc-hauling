@@ -28,3 +28,25 @@ export function buildBlueprints(cb, version, missions) {
   }
   return { v: version || cb.version, B };
 }
+
+// Miniatures des blueprints : image principale de la page du wiki starcitizen.tools (API MediaWiki « pageimages »,
+// 50 titres par requête). Sortie : { nom du produit: chemin du fichier sur media.starcitizen.tools, ex. « 1/1d/Fichier.png » }.
+// L'appli en tire les miniatures 120 px (liste) et 400 px (détail) : https://media.starcitizen.tools/thumb/<chemin>/<n>px-<fichier>.webp
+export async function fetchBpImages(names, getJson) {
+  const out = {}, list = [...new Set(names)];
+  for (let i = 0; i < list.length; i += 50) {
+    const chunk = list.slice(i, i + 50);
+    const j = await getJson('https://starcitizen.tools/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=120&titles='
+      + encodeURIComponent(chunk.join('|')));
+    const back = new Map();
+    (j.query?.normalized || []).forEach(x => back.set(x.to, x.from));
+    (j.query?.redirects || []).forEach(x => back.set(x.to, back.get(x.from) || x.from));
+    Object.values(j.query?.pages || {}).forEach(p => {
+      const m = /\/thumb\/([0-9a-f]\/[0-9a-f]{2}\/[^/]+)\//.exec(p.thumbnail?.source || '');
+      const name = back.get(p.title) || p.title;
+      if (m && chunk.includes(name)) out[name] = decodeURIComponent(m[1]);
+    });
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return out;
+}

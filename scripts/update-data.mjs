@@ -14,7 +14,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { buildMining } from './mining.mjs';
 import { buildMissions } from './missions.mjs';
-import { buildBlueprints } from './blueprints.mjs';
+import { buildBlueprints, fetchBpImages } from './blueprints.mjs';
 import { buildCargo } from './cargo.mjs';
 
 const UA = { 'User-Agent': 'SC-Hauling data updater (https://github.com/anjclerc/sc-hauling)' };
@@ -151,6 +151,20 @@ async function updateCargo() {
   return { version: data.v, source: 'api.star-citizen.wiki', ships: data.V.length, changed };
 }
 
+// ---------- Miniatures des blueprints (wiki starcitizen.tools) ----------
+async function updateBpImages() {
+  const bp = await readJson('blueprints.json');
+  if (!bp?.B?.length) throw new Error('blueprints.json absent');
+  const I = await fetchBpImages(bp.B.map(b => b.n), getJson);
+  const n = Object.keys(I).length;
+  if (n < 200) throw new Error(`seulement ${n} images trouvées`);
+  const data = { src: 'starcitizen.tools', I };
+  const changed = JSON.stringify(await readJson('bpimg.json')) !== JSON.stringify(data);
+  if (changed) await writeJson('bpimg.json', data);
+  console.log(`wiki miniatures blueprints : ${n} / ${new Set(bp.B.map(b => b.n)).size} — ${changed ? 'mis à jour' : 'inchangé'}`);
+  return { source: 'starcitizen.tools', images: n, changed };
+}
+
 const meta = (await readJson('meta.json')) || {};
 const now = new Date().toISOString();
 let failed = false;
@@ -160,6 +174,8 @@ try { const m = await updateMissions(); meta.missions = { ...m, updated: m.chang
 catch (e) { failed = true; console.error('ÉCHEC scmdb missions :', e.message); }
 try { const m = await updateCargo(); meta.cargo = { ...m, updated: m.changed ? now : (meta.cargo?.updated || now) }; delete meta.cargo.changed; }
 catch (e) { failed = true; console.error('ÉCHEC wiki grilles cargo :', e.message); }
+try { const m = await updateBpImages(); meta.bpimg = { ...m, updated: m.changed ? now : (meta.bpimg?.updated || now) }; delete meta.bpimg.changed; }
+catch (e) { failed = true; console.error('ÉCHEC wiki miniatures blueprints :', e.message); }
 if (process.env.SCTT_ENABLED === 'true') {
   try { meta.sctrade = { ...(await updateSctrade()), updated: now }; }
   catch (e) { failed = true; console.error('ÉCHEC SC Trade Tools :', e.message); }
