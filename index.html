@@ -923,7 +923,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T20:35';
+const APP_VERSION = '2026-12-04T21:00';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3610,6 +3610,11 @@ function sigLine(name){
 }
 const zName = z => z>=0 && MS.Z[z] ? MS.Z[z][1] : 'Sans zone précise';
 
+const cartOpen = LS.get('cartOpen', {});   // {ms: false, bp: false} = bloc replié
+document.getElementById('cartBody').addEventListener('toggle', e=>{
+  const d = e.target; if(!d.matches?.('details[data-cartsec]')) return;
+  cartOpen[d.dataset.cartsec] = d.open; LS.set('cartOpen', cartOpen);
+}, true);
 async function renderCart(){
   if(!MS) await loadMissions();
   if(!BP) await loadBlueprints();
@@ -3627,14 +3632,14 @@ function renderCartNow(){
     const zs = [...zc].sort((a,b)=>b[1].length-a[1].length || (a[0]<0)-(b[0]<0));
     const max = zs.length ? zs[0][1].length : 1;
     const rew = xs => xs.reduce((t,x)=>t+(x.m.u?.[1]||0), 0), rep = xs => xs.reduce((t,x)=>t+(x.m.rep||0), 0);
-    html += `<div class="panel"><h2>🎯 Missions sélectionnées (${ms.length})</h2>
+    html += `<details class="panel setp" data-cartsec="ms"${cartOpen.ms !== false ? ' open' : ''}><summary><h2>🎯 Missions sélectionnées (${ms.length})</h2></summary>
       <table class="cartt"><tr><th></th><th>Mission</th><th>Faction</th><th>Récompense max</th><th>Rep</th><th></th></tr>
       ${ms.map(x=>`<tr><td>${msIcon(x.m)}</td><td><button class="lnk2" data-goms="${x.i}">${esc(x.m.t)}</button></td><td>${esc(MS.F[x.m.f])}${x.m.s>=0 && x.m.r0 ? ' <span class="muted">· '+esc(rankName(x.m.s,x.m.r0))+'</span>' : ''}</td><td>${x.m.u ? fmt(x.m.u[1])+' aUEC' : '—'}</td><td>${x.m.rep ? '+'+fmt(x.m.rep) : '—'}</td><td><button class="cartx" data-mscart="${x.i}" title="Retirer de ma liste de courses">✕</button></td></tr>`).join('')}
       </table>
       <h3>Où aller ? Zones qui regroupent le plus de missions</h3>
       ${zs.map(([z, xs])=>`<details class="cartz"><summary><span class="zbar" style="width:${Math.round(60*xs.length/max)}px"></span><b>${esc(zName(z))}</b> — ${xs.length} mission${xs.length>1?'s':''} sur ${ms.length} · jusqu'à ${fmt(rew(xs))} aUEC${rep(xs) ? ' · +'+fmt(rep(xs))+' rep' : ''}${z>=0 && MS.Z[z][3].length ? ` <span class="muted">(${esc(MS.Z[z][3].slice(0,4).join(', '))})</span>` : ''}</summary>
         <div class="hint" style="margin:4px 0 8px 14px">${xs.map(x=>`<div>${msIcon(x.m)} <b>${esc(x.m.t)}</b> — ${(x.m.li||[]).map(l=>MS.LL[l]).filter(l=>z<0 ? !l[2].length : l[2].includes(z)).slice(0,12).map(l=>(LOC_ICON[l[1]]||'📍')+' '+esc(l[0])).join(' · ') || 'toute la zone'}</div>`).join('')}</div></details>`).join('')}
-      <p class="hint">✔ finie · ✅ disponible · 🔒 bloquée · ⏹ dépassée. Une mission peut se dérouler dans plusieurs zones. Réglez vos rangs dans Réglages › « Mes rangs chez les contractors ».</p></div>`;
+      <p class="hint">✔ finie · ✅ disponible · 🔒 bloquée · ⏹ dépassée. Une mission peut se dérouler dans plusieurs zones. Réglez vos rangs dans Réglages › « Mes rangs chez les contractors ».</p></details>`;
   }
   // Blueprints sélectionnés
   const bps = BP ? Object.keys(cart.bp).map(n=>({n, q:cart.bp[n], b:BP.B.find(b=>b.n===n), i:BP.B.findIndex(b=>b.n===n)})).filter(x=>x.b) : [];
@@ -3654,7 +3659,7 @@ function renderCartNow(){
     minable.forEach(x=>{ const zs = new Set(); x.mi.locs.forEach(l=>mineZones(l[0]).forEach(z=>zs.add(z))); zs.forEach(z=>{ if(!zc.has(z)) zc.set(z, new Set()); zc.get(z).add(x.name); }); });
     const zs = [...zc].sort((a,b)=>b[1].size-a[1].size || (MS.Z[a[0]]?.[0]||'').localeCompare(MS.Z[b[0]]?.[0]||''));
     const best = x=>x.mi.locs.slice(0,3).map(l=>`${esc(MINING.L[l[0]][0])} <span class="muted">(${nf1.format(l[1])} %, ${esc(mineZones(l[0]).map(zName).join(', ') || MINING.L[l[0]][1])})</span>`).join('<br>');
-    html += `<div class="panel"><h2>🛠 Blueprints sélectionnés (${bps.length})</h2>
+    html += `<details class="panel setp" data-cartsec="bp"${cartOpen.bp !== false ? ' open' : ''}><summary><h2>🛠 Blueprints sélectionnés (${bps.length})</h2></summary>
       <table class="cartt"><tr><th>Blueprint</th><th>Quantité</th><th></th></tr>
       ${bps.map(x=>`<tr><td><b>${esc(x.n)}</b> <span class="muted">${esc(bpCat(x.b))}</span></td><td><input type="number" min="1" step="1" value="${x.q}" data-bpqty="${esc(x.n)}"></td><td><button class="cartx" data-bpcart="${x.i}" title="Retirer de ma liste de courses">✕</button></td></tr>`).join('')}
       </table>
@@ -3667,7 +3672,7 @@ function renderCartNow(){
       ${zs.slice(0,8).map(([z, set])=>{ const miss = minable.filter(x=>!set.has(x.name)).map(x=>x.name);
         return `<div style="margin:4px 0"><span class="zbar" style="width:${Math.round(60*set.size/minable.length)}px"></span><b>${esc(zName(z))}</b> — ${set.size} sur ${minable.length}${miss.length ? ` <span class="muted">· manque : ${esc(miss.join(', '))}</span>` : ' <span class="pos">· tout est là</span>'}</div>`; }).join('')}
       <p class="hint">« Part max. » = probabilité de la roche à cet endroit × teneur maximale du matériau (scmdb). Les zones de minage sont rattachées aux zones de missions par le nom de la planète ou de la lune ; les ceintures et points de Lagrange comptent pour « tout le système ».</p>` : ''}
-    </div>`;
+    </details>`;
   }
   if(!html) html = '<div class="panel empty">Votre liste est vide. Dans l\'onglet 🎯 Missions / BP, cliquez sur 🛒 à côté d\'une mission ou d\'un blueprint.</div>';
   body.innerHTML = html;
