@@ -628,7 +628,7 @@ details.uexsend label.chk input{width:auto}
     <div class="mssum" id="msSum"></div>
     </div>
     <div id="bpPane" hidden>
-      <h2>Blueprints de fabrication</h2>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Blueprints de fabrication</h2><button class="btn sec small" id="bpCloseAll">▴ Tout refermer</button></div>
       <p class="hint" style="margin-top:-4px;margin-bottom:10px">Cherchez un objet (ou un ingrédient) : vous voyez comment obtenir son blueprint (connu par défaut ou via quelles missions, avec votre statut pour chacune) et où trouver chaque ingrédient (minage dans Signatures, achat dans Ressources).</p>
       <div class="filters">
         <label>Rechercher un objet ou un ingrédient<input id="bpSearch" placeholder="ex. Arrowhead, Titanium" autocomplete="off"></label>
@@ -922,7 +922,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T19:25';
+const APP_VERSION = '2026-12-04T19:45';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -4051,6 +4051,7 @@ function goBlueprint(i){
 }
 $$('.msmode button').forEach(b=>b.addEventListener('click', ()=>{ setMsMode(b.dataset.msmode); renderMissions(); }));
 $('#bpSearch').addEventListener('input', ()=>renderBlueprints());
+$('#bpCloseAll').addEventListener('click', ()=>{ bpOpen.clear(); $$('#bpBody details[open]').forEach(d=>{ if(!d.classList.contains('mssec')) d.open = false; }); });
 $('#bpSum').addEventListener('click', e=>{ if(e.target.closest('[data-bpclear]')){ bpMission = null; renderBlueprints(); } });
 $('#bpType').addEventListener('change', e=>{ LS.set('bpType', e.target.value); renderBlueprints(); });
 $('#bpSrc').addEventListener('change', e=>{ LS.set('bpSrc', e.target.value); renderBlueprints(); });
