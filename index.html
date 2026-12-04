@@ -343,9 +343,9 @@ a.lnkloc:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .pill .lnk2{background:none;border:1px solid currentColor;border-radius:8px;color:inherit;cursor:pointer;font:inherit;line-height:1.2;padding:0 5px;margin-left:3px}
 .pill .lnk2:hover{color:var(--text)}
 .sugw{position:relative;display:block}
-.sugw > input{padding-right:30px}
-.sugb{position:absolute;right:3px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px;padding:3px 7px;width:auto}
-.sugb:hover{color:var(--accent)}
+.sugw > input{padding-right:40px}
+.sugb{position:absolute;right:1px;top:1px;bottom:1px;width:34px;background:var(--panel);border:0;border-left:1px solid var(--line);border-radius:0 6px 6px 0;color:var(--accent);cursor:pointer;font-size:14px;line-height:1;padding:0}
+.sugb:hover{background:var(--line)}
 .sugl{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:60;max-height:280px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0009}
 .sugi{padding:6px 10px;cursor:pointer;font-size:13px;font-weight:400;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sugi:hover,.sugi.on{background:var(--line);color:var(--accent)}
@@ -862,7 +862,7 @@ function suggest(inp, getOptions, opts = {}){
   inp.removeAttribute('list'); inp.setAttribute('autocomplete', 'off');
   const wrap = document.createElement('span'); wrap.className = 'sugw';
   inp.replaceWith(wrap); wrap.append(inp);
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sugb'; btn.textContent = '▾'; btn.tabIndex = -1; btn.title = 'Voir la liste';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sugb'; btn.textContent = '▼'; btn.tabIndex = -1; btn.title = 'Voir la liste';
   const box = document.createElement('div'); box.className = 'sugl'; box.hidden = true;
   wrap.append(btn, box);
   let items = [], cur = -1, all = false;
@@ -898,6 +898,7 @@ function suggest(inp, getOptions, opts = {}){
     else if(e.key==='Enter' && !box.hidden && cur >= 0){ e.preventDefault(); e.stopImmediatePropagation(); pick(cur); }
     else if(e.key==='Escape' && !box.hidden){ e.preventDefault(); e.stopPropagation(); close(); }
   });
+  inp.addEventListener('click', ()=>{ if(box.hidden) open(!inp.value.trim()); });
   btn.addEventListener('mousedown', e=>e.preventDefault());
   btn.addEventListener('click', e=>{ e.preventDefault(); if(!box.hidden && all) close(); else { open(true); inp.focus(); } });
   box.addEventListener('mousedown', e=>e.preventDefault());
@@ -925,7 +926,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T21:20';
+const APP_VERSION = '2026-12-04T22:00';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
