@@ -628,7 +628,7 @@ details.uexsend label.chk input{width:auto}
     <div class="mssum" id="msSum"></div>
     </div>
     <div id="bpPane" hidden>
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Blueprints de fabrication</h2><button class="btn sec small" id="bpCloseAll">▴ Tout refermer</button></div>
+      <h2>Blueprints de fabrication</h2>
       <p class="hint" style="margin-top:-4px;margin-bottom:10px">Cherchez un objet (ou un ingrédient) : vous voyez comment obtenir son blueprint (connu par défaut ou via quelles missions, avec votre statut pour chacune) et où trouver chaque ingrédient (minage dans Signatures, achat dans Ressources).</p>
       <div class="filters">
         <label>Rechercher un objet ou un ingrédient<input id="bpSearch" placeholder="ex. Arrowhead, Titanium" autocomplete="off"></label>
@@ -923,7 +923,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T20:10';
+const APP_VERSION = '2026-12-04T20:35';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3755,8 +3755,8 @@ async function renderMissions(){
   $('#msSum').innerHTML = `<span class="pill good">✅ ${ok.length} disponible${ok.length>1?'s':''}</span><span class="pill warn">🔒 ${locked.length} à débloquer</span>${over.length ? `<span class="pill">${over.length} dépassée${over.length>1?'s':''}</span>` : ''}${next}`;
   const sec = (open, title, arr, empty) => `<details class="mssec panel" ${open?'open':''}><summary>${title}</summary>${arr.length ? grouped(arr) : `<p class="muted">${empty}</p>`}</details>`;
   const folSeen = new Set(), fol = MS.M.map((m,i)=>({m,i})).filter(x=>{ const k = msKey(x.m); if(!msFollow.has(k) || folSeen.has(k)) return false; folSeen.add(k); return true; });
-  const folHtml = fol.length ? `<details class="mssec panel" open><summary>⭐ Suivies (${fol.length})</summary>${fol.map(x=>msItemHtml(x.m, x.i, msStatus(x.m), 'msf', f)).join('')}</details>` : '';
-  $('#msBody').innerHTML = folHtml +
+  const folHtml = fol.length ? `<details class="mssec panel msfol" open><summary>⭐ Suivies (${fol.length})</summary>${fol.map(x=>msItemHtml(x.m, x.i, msStatus(x.m), 'msf', f)).join('')}</details>` : '';
+  $('#msBody').innerHTML = '<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn sec small" data-closeall="1">▴ Tout refermer</button></div>' + folHtml +
     sec(true, `✅ Disponibles maintenant (${ok.length})`, ok, 'Aucune mission disponible avec ces filtres.') +
     sec(true, `🔒 À débloquer (${locked.length})`, locked, 'Rien à débloquer avec ces filtres.') +
     (over.length ? sec(false, `Plus proposées à votre rang (${over.length})`, over, '') : '');
@@ -4018,7 +4018,7 @@ async function renderBlueprints(){
   }
   $('#bpSum').innerHTML = (only ? `<span class="pill warn">Blueprints de la mission « ${esc(MS.M[bpMission].t)} » <button class="lnk2" data-bpclear="1" title="Voir tous les blueprints">✕</button></span>` : '') + `<span class="pill acc">${list.length} blueprint${list.length>1?'s':''}</span>${bpInvOn() ? `<span class="pill good">✅ ${canN} fabricable${canN>1?'s':''} avec mes matériaux</span>` : ''}${bpInvOn() || !$('#bpHave').value ? '' : '<span class="pill warn">Ajoutez vos matériaux dans 🎒 Mes matériaux</span>'}`;
   const folB = BP.B.map((b,i)=>({b,i})).filter(x=>bpFollow.has(x.b.n));
-  $('#bpBody').innerHTML = (folB.length ? `<details class="mssec panel" open><summary>⭐ Suivis (${folB.length})</summary>${folB.map(x=>bpItemHtml(x.b, x.i, 'bpf')).join('')}</details>` : '') + `<div class="panel">${list.length ? bpKidsHtml(bpTree, '') : '<p class="muted">Aucun blueprint ne correspond.</p>'}<p class="hint">Données : <a href="https://scmdb.net/?page=fab" target="_blank" rel="noopener">scmdb.net</a>, version ${esc(BP.v)}. Images : <a href="https://starcitizen.tools" target="_blank" rel="noopener">starcitizen.tools</a>. Prix d'achat : UEX (la qualité n'est pas garantie).</p></div>`;
+  $('#bpBody').innerHTML = (folB.length ? `<details class="mssec panel" open><summary>⭐ Suivis (${folB.length})</summary>${folB.map(x=>bpItemHtml(x.b, x.i, 'bpf')).join('')}</details>` : '') + `<div class="panel"><div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn sec small" data-closeall="1">▴ Tout refermer</button></div>${list.length ? bpKidsHtml(bpTree, '') : '<p class="muted">Aucun blueprint ne correspond.</p>'}<p class="hint">Données : <a href="https://scmdb.net/?page=fab" target="_blank" rel="noopener">scmdb.net</a>, version ${esc(BP.v)}. Images : <a href="https://starcitizen.tools" target="_blank" rel="noopener">starcitizen.tools</a>. Prix d'achat : UEX (la qualité n'est pas garantie).</p></div>`;
 }
 // Compteurs d'un groupe : total, ✅ fabricables, 1 ingrédient manquant (avec mes matériaux)
 function bpNodeCounts(xs){
@@ -4055,7 +4055,9 @@ function goBlueprint(i){
 }
 $$('.msmode button').forEach(b=>b.addEventListener('click', ()=>{ setMsMode(b.dataset.msmode); renderMissions(); }));
 $('#bpSearch').addEventListener('input', ()=>renderBlueprints());
-$('#bpCloseAll').addEventListener('click', ()=>{ bpOpen.clear(); $$('#bpBody details[open]').forEach(d=>{ if(!d.classList.contains('mssec')) d.open = false; }); });
+// ▴ Tout refermer (en haut de la zone des résultats, comme Ressources et Signatures) ; ⭐ Suivi(e)s reste ouvert
+$('#bpBody').addEventListener('click', e=>{ if(!e.target.closest('[data-closeall]')) return; bpOpen.clear(); $$('#bpBody details[open]').forEach(d=>{ if(!d.classList.contains('mssec')) d.open = false; }); });
+$('#msBody').addEventListener('click', e=>{ if(!e.target.closest('[data-closeall]')) return; $$('#msBody details[open]').forEach(d=>{ if(!d.classList.contains('msfol')) d.open = false; }); });
 $('#bpSum').addEventListener('click', e=>{ if(e.target.closest('[data-bpclear]')){ bpMission = null; renderBlueprints(); } });
 $('#bpType').addEventListener('change', e=>{ LS.set('bpType', e.target.value); renderBlueprints(); });
 $('#bpSrc').addEventListener('change', e=>{ LS.set('bpSrc', e.target.value); renderBlueprints(); });
