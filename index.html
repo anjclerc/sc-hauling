@@ -338,6 +338,8 @@ a.lnkloc:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .msseries li.me b{color:var(--accent)}
 .cartb{background:none;border:0;cursor:pointer;font-size:15px;line-height:1;padding:0 2px;filter:grayscale(1);opacity:.45}
 .cartb.on{filter:none;opacity:1}
+.cartx{background:none;border:1px solid var(--muted);color:var(--text);border-radius:10px;cursor:pointer;font:inherit;font-size:13px;line-height:1.4;padding:0 7px}
+.cartx:hover{color:var(--bad);border-color:var(--bad)}
 .mszones .pill{cursor:pointer;background:none;font:inherit;font-size:12px;margin:2px 2px 2px 0}
 .mszones .pill.on{background:var(--accent);color:#06222e}
 .mszl{margin:4px 0 6px 10px;font-size:12px;columns:2 220px}
@@ -1256,6 +1258,7 @@ const I18N_EN_PRE = [
   [/(\d+) contrôle\(s\), (\d+) contrat\(s\), (\d+) lieu\(x\), (\d+) épingle\(s\)\./g, '$1 check(s), $2 contract(s), $3 location(s), $4 pin(s).'],
   [/(\d+) blueprints?\b(?! de)/g, (m,n)=>`${n} blueprint${n>1?'s':''}`],
   [/(\d+) affichés : affinez la recherche/g, '$1 shown: refine your search'],
+  [/Afficher (\d+) de plus \(reste (\d+)\)/g, 'Show $1 more ($2 left)'],
   [/💰 dès /g, '💰 from '],
   [/⚠ relevé /g, '⚠ reported '],
   [/\+ (\d+) autres : tout voir/g, '+ $1 more: see all'],
@@ -1332,6 +1335,7 @@ const I18N_DE_PRE = [
   [/(\d+) contrôle\(s\), (\d+) contrat\(s\), (\d+) lieu\(x\), (\d+) épingle\(s\)\./g, '$1 Kontrolle(n), $2 Auftrag/Aufträge, $3 Ort(e), $4 Pin(s).'],
   [/(\d+) blueprints?\b(?! de)/g, (m,n)=>`${n} Blueprint${n>1?'s':''}`],
   [/(\d+) affichés : affinez la recherche/g, '$1 angezeigt: Suche verfeinern'],
+  [/Afficher (\d+) de plus \(reste (\d+)\)/g, '$1 weitere anzeigen (noch $2)'],
   [/💰 dès /g, '💰 ab '],
   [/⚠ relevé /g, '⚠ gemeldet '],
   [/\+ (\d+) autres : tout voir/g, '+ $1 weitere: alle ansehen'],
@@ -3502,7 +3506,7 @@ async function renderCart(){
     const rew = xs => xs.reduce((t,x)=>t+(x.m.u?.[1]||0), 0), rep = xs => xs.reduce((t,x)=>t+(x.m.rep||0), 0);
     html += `<div class="panel"><h2>🎯 Missions sélectionnées (${ms.length})</h2>
       <table class="cartt"><tr><th></th><th>Mission</th><th>Faction</th><th>Récompense max</th><th>Rep</th><th></th></tr>
-      ${ms.map(x=>`<tr><td>${msIcon(x.m)}</td><td><button class="lnk2" data-goms="${x.i}">${esc(x.m.t)}</button></td><td>${esc(MS.F[x.m.f])}${x.m.s>=0 && x.m.r0 ? ' <span class="muted">· '+esc(rankName(x.m.s,x.m.r0))+'</span>' : ''}</td><td>${x.m.u ? fmt(x.m.u[1])+' aUEC' : '—'}</td><td>${x.m.rep ? '+'+fmt(x.m.rep) : '—'}</td><td><button class="cartb on" data-mscart="${x.i}" title="Retirer de ma liste de courses">✕</button></td></tr>`).join('')}
+      ${ms.map(x=>`<tr><td>${msIcon(x.m)}</td><td><button class="lnk2" data-goms="${x.i}">${esc(x.m.t)}</button></td><td>${esc(MS.F[x.m.f])}${x.m.s>=0 && x.m.r0 ? ' <span class="muted">· '+esc(rankName(x.m.s,x.m.r0))+'</span>' : ''}</td><td>${x.m.u ? fmt(x.m.u[1])+' aUEC' : '—'}</td><td>${x.m.rep ? '+'+fmt(x.m.rep) : '—'}</td><td><button class="cartx" data-mscart="${x.i}" title="Retirer de ma liste de courses">✕</button></td></tr>`).join('')}
       </table>
       <h3>Où aller ? Zones qui regroupent le plus de missions</h3>
       ${zs.map(([z, xs])=>`<details class="cartz"><summary><span class="zbar" style="width:${Math.round(60*xs.length/max)}px"></span><b>${esc(zName(z))}</b> — ${xs.length} mission${xs.length>1?'s':''} sur ${ms.length} · jusqu'à ${fmt(rew(xs))} aUEC${rep(xs) ? ' · +'+fmt(rep(xs))+' rep' : ''}${z>=0 && MS.Z[z][3].length ? ` <span class="muted">(${esc(MS.Z[z][3].slice(0,4).join(', '))})</span>` : ''}</summary>
@@ -3529,7 +3533,7 @@ async function renderCart(){
     const best = x=>x.mi.locs.slice(0,3).map(l=>`${esc(MINING.L[l[0]][0])} <span class="muted">(${nf1.format(l[1])} %, ${esc(mineZones(l[0]).map(zName).join(', ') || MINING.L[l[0]][1])})</span>`).join('<br>');
     html += `<div class="panel"><h2>🛠 Blueprints sélectionnés (${bps.length})</h2>
       <table class="cartt"><tr><th>Blueprint</th><th>Quantité</th><th></th></tr>
-      ${bps.map(x=>`<tr><td><b>${esc(x.n)}</b> <span class="muted">${esc(bpCat(x.b))}</span></td><td><input type="number" min="1" step="1" value="${x.q}" data-bpqty="${esc(x.n)}"></td><td><button class="cartb on" data-bpcart="${x.i}" title="Retirer de ma liste de courses">✕</button></td></tr>`).join('')}
+      ${bps.map(x=>`<tr><td><b>${esc(x.n)}</b> <span class="muted">${esc(bpCat(x.b))}</span></td><td><input type="number" min="1" step="1" value="${x.q}" data-bpqty="${esc(x.n)}"></td><td><button class="cartx" data-bpcart="${x.i}" title="Retirer de ma liste de courses">✕</button></td></tr>`).join('')}
       </table>
       <h3>Matériaux nécessaires (total)</h3>
       ${rows.some(x=>sigLine(x.name)) ? `<p style="margin:0 0 6px"><button class="btn sec small" id="cartCopySigs" data-all="${esc(rows.map(x=>sigLine(x.name)).filter(Boolean).join('\n'))}" title="Une ligne par matériau : « Nom : signatures »">📋 Copier toutes les signatures</button></p>` : ''}
@@ -3825,10 +3829,12 @@ async function renderBlueprints(){
     && (!haveF || (haveF==='ok' ? !H(i).miss.length : haveF==='1' ? H(i).used && H(i).miss.length===1 : H(i).used > 0)));
   if(haveF) list.sort((a,c)=> H(a.i).miss.length - H(c.i).miss.length || H(c.i).used - H(a.i).used || a.b.n.localeCompare(c.b.n));
   const canN = bpInvOn() ? BP.B.reduce((n,b,i)=>n + (!H(i).miss.length), 0) : 0;
-  const MAX = 40;
+  const fkey = [q, cat, srcF, haveF, ownF, bpMission, JSON.stringify(bpInv)].join('|');
+  if(fkey !== renderBlueprints.k){ renderBlueprints.k = fkey; renderBlueprints.max = 40; }
+  const MAX = renderBlueprints.max;
   $('#bpSum').innerHTML = (only ? `<span class="pill warn">Blueprints de la mission « ${esc(MS.M[bpMission].t)} » <button class="lnk2" data-bpclear="1" title="Voir tous les blueprints">✕</button></span>` : '') + `<span class="pill acc">${list.length} blueprint${list.length>1?'s':''}</span>${bpInvOn() ? `<span class="pill good">✅ ${canN} fabricable${canN>1?'s':''} avec mes matériaux</span>` : ''}${bpInvOn() || !$('#bpHave').value ? '' : '<span class="pill warn">Ajoutez vos matériaux dans 🎒 Mes matériaux</span>'}${list.length>MAX ? `<span class="pill">${MAX} affichés : affinez la recherche</span>` : ''}`;
   const folB = BP.B.map((b,i)=>({b,i})).filter(x=>bpFollow.has(x.b.n));
-  $('#bpBody').innerHTML = (folB.length ? `<details class="mssec panel" open><summary>⭐ Suivis (${folB.length})</summary>${folB.map(x=>bpItemHtml(x.b, x.i, 'bpf')).join('')}</details>` : '') + `<div class="panel">${list.length ? list.slice(0,MAX).map(({b,i})=>bpItemHtml(b,i)).join('') : '<p class="muted">Aucun blueprint ne correspond.</p>'}<p class="hint">Données : <a href="https://scmdb.net/?page=fab" target="_blank" rel="noopener">scmdb.net</a>, version ${esc(BP.v)}. Prix d'achat : UEX (la qualité n'est pas garantie).</p></div>`;
+  $('#bpBody').innerHTML = (folB.length ? `<details class="mssec panel" open><summary>⭐ Suivis (${folB.length})</summary>${folB.map(x=>bpItemHtml(x.b, x.i, 'bpf')).join('')}</details>` : '') + `<div class="panel">${list.length ? list.slice(0,MAX).map(({b,i})=>bpItemHtml(b,i)).join('') + (list.length>MAX ? `<p style="text-align:center;margin:10px 0"><button class="btn" type="button" data-bpmore="1">Afficher ${Math.min(40, list.length-MAX)} de plus (reste ${list.length-MAX})</button></p>` : '') : '<p class="muted">Aucun blueprint ne correspond.</p>'}<p class="hint">Données : <a href="https://scmdb.net/?page=fab" target="_blank" rel="noopener">scmdb.net</a>, version ${esc(BP.v)}. Prix d'achat : UEX (la qualité n'est pas garantie).</p></div>`;
 }
 function goMissionBlueprints(i){
   if(!BP || !MS?.M[i]?.bl) return;
@@ -3856,7 +3862,8 @@ $('#bpBody').addEventListener('click', e=>{
   const gs = e.target.closest('[data-gosig]'); if(gs){ e.preventDefault(); goToSig(gs.dataset.gosig); return; }
   const gr = e.target.closest('[data-gores]'); if(gr){ e.preventDefault(); goToRes(gr.dataset.gores.split(',').map(Number)); return; }
   const gl = e.target.closest('[data-golc]'); if(gl){ e.preventDefault(); goToLoc(gl.dataset.golc); return; }
-  const x = e.target.closest('[data-bpclear]'); if(x){ bpMission = null; renderBlueprints(); }
+  const x = e.target.closest('[data-bpclear]'); if(x){ bpMission = null; renderBlueprints(); return; }
+  const mo = e.target.closest('[data-bpmore]'); if(mo){ e.preventDefault(); renderBlueprints.max += 40; const open = [...$$('#bpBody details.msitem[open]')].map(d=>d.id); renderBlueprints().then(()=>open.forEach(id=>{ const d = document.getElementById(id); if(d) d.open = true; })); }
 });
 try{ if(LS.get('msMode','missions')==='bp') setMsMode('bp'); }catch(e){}
 
