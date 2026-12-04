@@ -929,7 +929,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T23:10';
+const APP_VERSION = '2026-12-04T23:30';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3031,7 +3031,10 @@ $('#sgList').addEventListener('click', e=>{
   const keep = k => { const q = el => [...$$('#sgList .sig')].find(x=>x.dataset.k===k), t = q() ? q().getBoundingClientRect().top : null; renderSignatures(); const n = q(); if(n && t!=null) window.scrollBy(0, n.getBoundingClientRect().top - t); };
   const gr = e.target.closest('button[data-gores]');
   if(gr){ goToRes(gr.dataset.gores.split(',').map(Number)); return; }
-  if(pb){ const k = pb.dataset.spin; sgPins.has(k) ? sgPins.delete(k) : sgPins.add(k); LS.set('sgPins', [...sgPins]); keep(k); return; }
+  // 📌 : la ressource change de place ; l'écran reste calé sur sa voisine du dessous (sinon du dessus) pour ne pas sauter
+  if(pb){ const k = pb.dataset.spin, card = pb.closest('.sig'), nb = (card?.nextElementSibling || card?.previousElementSibling)?.dataset.k;
+    sgPins.has(k) ? sgPins.delete(k) : sgPins.add(k); LS.set('sgPins', [...sgPins]);
+    if(nb) keep(nb); else { const y = scrollY; renderSignatures(); scrollTo(0, y); } return; }
   const hd = e.target.closest('.hd'); if(!hd) return;
   const k = hd.parentElement.dataset.k; sgOpen.has(k) ? sgOpen.delete(k) : sgOpen.add(k);
   keep(k);
