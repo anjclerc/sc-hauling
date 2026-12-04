@@ -929,7 +929,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T22:20';
+const APP_VERSION = '2026-12-04T22:35';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3255,7 +3255,7 @@ function updateTokenHint(){
   $('#tokenHint').hidden = !!settings.token || Date.now() < hiddenUntil;
 }
 // Réglages : chaque bloc se replie, seul son titre reste visible (fermés à l'ouverture de la page)
-$$('#tab-settings .panel').forEach(p=>{
+$$('#tab-settings .panel:not(.about)').forEach(p=>{   // « À propos » reste toujours affiché
   const h = p.querySelector(':scope > h2'); if(!h) return;
   const d = document.createElement('details'), sm = document.createElement('summary');
   d.className = p.className + ' setp'; sm.append(h); d.append(sm);
