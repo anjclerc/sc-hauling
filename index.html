@@ -359,7 +359,10 @@ a.lnkloc:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .setp:not([open]){padding-top:10px;padding-bottom:10px}
 .grid2 > .setp{align-self:start;margin-bottom:0}
 .bpth{width:40px;height:40px;object-fit:contain;border-radius:6px;background:var(--panel2);flex:none}
-.bpimg{display:block;max-width:min(260px,70%);max-height:220px;object-fit:contain;margin:4px 0 10px;border-radius:8px;background:var(--panel2)}
+.bphow{display:flex;gap:16px;align-items:flex-start}
+.bphow > div{flex:1;min-width:0}
+.bpimg{flex:none;max-width:240px;max-height:260px;object-fit:contain;margin-top:10px;border-radius:8px;background:var(--panel2)}
+@media (max-width:600px){ .bphow{flex-direction:column} .bpimg{max-width:70%;max-height:200px;margin-top:0} }
 .bpnode{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--panel)}
 .bpnode > summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:600}
 .bpnode > summary .cnt{font-weight:400}
@@ -926,7 +929,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T22:00';
+const APP_VERSION = '2026-12-04T22:20';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3982,11 +3985,15 @@ function bpItemHtml(b, i, pre){
   return `<details class="msitem" id="${pre||'bp'}-${i}">
     <summary><button class="star${fol?' on':''}" data-bpfollow="${i}" title="${fol?'Ne plus suivre':'Suivre ce blueprint'}">${fol?'★':'☆'}</button><button class="cartb${cart.bp[b.n]?' on':''}" data-bpcart="${i}" title="${cart.bp[b.n]?'Retirer de ma liste de courses':'Ajouter à ma liste de courses'}">🛒</button><button class="ownb${own?' on':''}" data-bpown="${i}"${b.d ? ' disabled' : ''} title="${b.d ? 'Connu par défaut : tout le monde l\'a' : own ? 'Je ne l\'ai pas' : 'Je possède ce blueprint'}">${own ? '✔ Je l\'ai' : '☐ Je l\'ai'}</button>${bpImgUrl(b.n,120) ? `<img class="bpth" src="${bpImgUrl(b.n,120)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="mt">${esc(b.n)}</span>${bpHavePill(b)}<span class="pill">${esc(bpCat(b))}</span>${b.mf ? `<span class="pill">${esc(b.mf)}</span>` : ''}${src}<span class="mr muted">⏱ ${b.t>=60 ? Math.round(b.t/60)+' min' : b.t+' s'}</span></summary>
     <div class="mbody">
-      ${bpImgUrl(b.n,400) ? `<img class="bpimg" src="${bpImgUrl(b.n,400)}" alt="${esc(b.n)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <h4 class="sec">Ingrédients</h4>
       <div class="histwrap"><table class="bpt"><thead><tr><th>Emplacement</th><th>Ingrédient</th><th>Quantité</th><th>Qualité min.</th><th>Où le trouver</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <h4 class="sec">Comment obtenir le blueprint</h4>
-      ${how}
+      <div class="bphow">
+        <div>
+          <h4 class="sec">Comment obtenir le blueprint</h4>
+          ${how}
+        </div>
+        ${bpImgUrl(b.n,400) ? `<img class="bpimg" src="${bpImgUrl(b.n,400)}" alt="${esc(b.n)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      </div>
     </div>
   </details>`;
 }
