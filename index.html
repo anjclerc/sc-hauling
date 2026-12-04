@@ -342,6 +342,14 @@ a.lnkloc:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .cartx:hover{color:var(--bad);border-color:var(--bad)}
 .pill .lnk2{background:none;border:1px solid currentColor;border-radius:8px;color:inherit;cursor:pointer;font:inherit;line-height:1.2;padding:0 5px;margin-left:3px}
 .pill .lnk2:hover{color:var(--text)}
+.setp > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.setp > summary::-webkit-details-marker{display:none}
+.setp > summary::before{content:'▸';color:var(--accent);font-size:15px;width:12px}
+.setp[open] > summary::before{content:'▾'}
+.setp > summary h2{margin:0}
+.setp[open] > summary{margin-bottom:12px}
+.setp:not([open]){padding-top:10px;padding-bottom:10px}
+.grid2 > .setp{align-self:start;margin-bottom:0}
 .bpth{width:40px;height:40px;object-fit:contain;border-radius:6px;background:var(--panel2);flex:none}
 .bpimg{display:block;max-width:min(260px,70%);max-height:220px;object-fit:contain;margin:4px 0 10px;border-radius:8px;background:var(--panel2)}
 .bpnode{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--panel)}
@@ -854,7 +862,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-04T15:30';
+const APP_VERSION = '2026-12-04T16:15';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -3171,7 +3179,15 @@ function updateTokenHint(){
   let hiddenUntil = 0; try{ hiddenUntil = +LS.get('tokenHintHide', 0) || 0; }catch(e){}
   $('#tokenHint').hidden = !!settings.token || Date.now() < hiddenUntil;
 }
-$('#tokenHintGo').addEventListener('click', e=>{ e.preventDefault(); showTab('settings'); const f = $('#sToken'); f.scrollIntoView({block:'center'}); f.focus(); });
+// Réglages : chaque bloc se replie, seul son titre reste visible (fermés à l'ouverture de la page)
+$$('#tab-settings .panel').forEach(p=>{
+  const h = p.querySelector(':scope > h2'); if(!h) return;
+  const d = document.createElement('details'), sm = document.createElement('summary');
+  d.className = p.className + ' setp'; sm.append(h); d.append(sm);
+  while(p.firstChild) d.append(p.firstChild);
+  p.replaceWith(d);
+});
+$('#tokenHintGo').addEventListener('click', e=>{ e.preventDefault(); showTab('settings'); const f = $('#sToken'); f.closest('details').open = true; f.scrollIntoView({block:'center'}); f.focus(); });
 $('#tokenHintX').addEventListener('click', ()=>{ LS.set('tokenHintHide', Date.now() + 3650*864e5); updateTokenHint(); });
 updateTokenHint();
 $('#btnSaveThresholds').addEventListener('click', ()=>{ settings.minNet = num($('#sMinNet').value)||0; settings.tolerance = num($('#sTolerance').value)||0; settings.retestDays = num($('#sRetest').value)||14; $('#retestDaysTxt').textContent = settings.retestDays; LS.set('settings', settings); renderChecks(); computeResources(); toast('Seuils enregistrés.'); });
