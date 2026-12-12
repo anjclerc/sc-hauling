@@ -17,6 +17,7 @@ L'application tient dans un seul fichier, `index.html`. Elle s'ouvre dans le nav
 - **Contrats / Route** : vos contrats de hauling, la charge par trajet comparée à la soute, et un itinéraire optimisé.
 - **Signatures** : identification d'une valeur de scan de minage, et lieux où trouver chaque minerai.
 - **📍 Lieu** : tout ce qui s'achète et se vend à un terminal (avec les bonnes affaires en surbrillance), ou les minerais d'une zone de minage avec leur pourcentage d'apparition.
+- **⏱ Timers** : heures d'ouverture du hangar exécutif PYAM-EXHANG-0-1 (automatique) et de The Vault à Ruin Station (à synchroniser d'un clic), avec alerte sonore.
 - **Contrôles** : fiche de vérification d'une route après un vol à vide, avec historique et rappel pour la recontrôler.
 
 **Token UEX** : il n'est pas obligatoire, car les prix sont publics. Un token personnel est conseillé : créez-le sur [uexcorp.space/api/apps](https://uexcorp.space/api/apps), puis collez-le dans **Réglages**. Il reste dans votre navigateur. Chaque joueur crée le sien et ne le partage pas.
@@ -33,6 +34,7 @@ The whole app is a single file, `index.html`. It runs in your browser with no in
 - **Contracts / Route**: your hauling contracts, the load per trip compared with your hold, and an optimized itinerary.
 - **Signatures**: identify a mining scan value and see where each ore can be found.
 - **📍 Location**: everything bought and sold at a terminal (good deals highlighted), or the ores of a mining area with their spawn percentage.
+- **⏱ Timers**: opening times of the PYAM-EXHANG-0-1 executive hangar (automatic) and of The Vault at Ruin Station (one-click sync), with a sound alert.
 - **Checks**: a check sheet to verify a route after an empty run, with history and a reminder to recheck it.
 
 **UEX token**: it is optional, because prices are public. A personal token is recommended: create it at [uexcorp.space/api/apps](https://uexcorp.space/api/apps) and paste it in **Settings**. It stays in your browser. Every player creates their own and does not share it.

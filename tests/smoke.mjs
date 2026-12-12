@@ -38,11 +38,13 @@ for (const [locale, width] of [['fr-FR', 1200], ['en-US', 390]]) {
     try { return r.fulfill({ status: 200, contentType: path.endsWith('.json') ? 'application/json' : 'application/octet-stream', body: readFileSync(new URL(path, ROOT)) }); }
     catch { return r.fulfill({ status: 404, body: '' }); }
   });
+  await page.route('https://raw.githubusercontent.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ versionInfo: 'Updated December 10, 2026 - Patch 4.10.3-LIVE', serverStartTimes: { initialOpenTime: '2026-11-12T19:01:40.977000Z', openDurationMs: 3900098, closeDurationMs: 7200181 } }) }));
   await page.route('**/config.js', r => r.fulfill({ status: 200, body: '' }));
   await page.addInitScript(() => localStorage.setItem('sch.welcomed', 'true'));
   await page.goto('https://anjclerc.github.io/sc-hauling/');
   await page.waitForTimeout(1500);
-  for (const tab of ['resources', 'contracts', 'cargo', 'cart', 'signatures', 'location', 'missions', 'checks', 'settings']) {
+  for (const tab of ['resources', 'contracts', 'cargo', 'cart', 'timers', 'signatures', 'location', 'missions', 'checks', 'settings']) {
     await page.click(`nav button[data-tab=${tab}]`); await page.waitForTimeout(700);
     if (tab === 'missions') { await page.click('.msmode button[data-msmode=bp]'); await page.waitForTimeout(1200); await page.click('.msmode button[data-msmode=missions]'); await page.waitForTimeout(500); }
     if (tab === 'cargo') {   // soutes : un vaisseau affiché, et le test « mon contrat rentre ? » donne une réponse
@@ -54,6 +56,11 @@ for (const [locale, width] of [['fr-FR', 1200], ['en-US', 390]]) {
       const ships = await page.$$eval('#cgShip option', o => o.map(x => x.textContent));
       if (!ships.length || ships.some(n => /Centaurus/.test(n))) errors.push(`${locale} : la recherche « Taurus » donne ${ships.join(', ')}`);
       await page.fill('#cgSearch', '');
+    }
+    if (tab === 'timers') {   // PYAM : compte à rebours et 5 lumières ; The Vault : le bouton lance le cycle
+      if (!/\d\d:\d\d$/.test(await page.textContent('#tmExCount')) || (await page.$$eval('#tmExLeds i', d => d.length)) !== 5) errors.push(`${locale} : timer PYAM absent`);
+      await page.click('#tmVaOpen'); await page.waitForTimeout(300);
+      if (!/^(01:00|00:5\d)$/.test(await page.textContent('#tmVaCount'))) errors.push(`${locale} : timer The Vault faux après la synchro`);
     }
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     if (sw > width + 2) errors.push(`${locale} ${width}px : défilement horizontal dans l'onglet ${tab} (${sw}px)`);
