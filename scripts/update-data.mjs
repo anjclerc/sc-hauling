@@ -151,6 +151,7 @@ async function updateCargo() {
   if (data.V.length < 50) throw new Error(`seulement ${data.V.length} vaisseaux avec une soute`);
   const changed = JSON.stringify(await readJson('cargo.json')) !== JSON.stringify(data);
   if (changed) await writeJson('cargo.json', data);
+  console.log(`wiki grilles cargo : version ${data.v}, ${data.V.length} vaisseaux — ${changed ? 'mis à jour' : 'inchangé'}`);
   return { version: data.v, source: 'api.star-citizen.wiki', ships: data.V.length, changed };
 }
 

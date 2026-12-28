@@ -1,9 +1,27 @@
 // Blueprints de fabrication scmdb (crafting_blueprints-<version>.json) → fichier compact pour l'onglet Missions › Blueprints.
 // Sortie : { v, B: [{ n: produit, g: catégorie (fpsgear, vehiclegear…), ty: type, st: sous-type, mf: fabricant, t: durée (s),
-//                     sl: [[emplacement, 'r' ressource | 'i' objet, nom, quantité, qualité min.]], d: 1 si connu par défaut,
+//                     sl: [[emplacement, 'r' ressource | 'i' objet, nom, quantité, qualité min., effets de la qualité]], d: 1 si connu par défaut,
+//                     effets : [[caractéristique, 1 si ajout (sinon multiplicateur en % d'écart à ×1), effet à 750, effet à 1000]],
 //                     m: [missions qui le donnent (index dans missions.json)] }] }
 // Les missions reçoivent en retour M[i].bl = [blueprints offerts].
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+// Effet d'une caractéristique à une qualité donnée : les modificateurs scmdb sont des paliers [début, fin] où la valeur
+// varie en ligne droite de modifierAtStart à modifierAtEnd. additive = valeur ajoutée (ex. +1 Power Pips), sinon multiplicateur.
+function qualityAt(mods, q) {
+  const m = mods.find(x => q >= x.startQuality && q <= x.endQuality)
+    || mods.reduce((a, x) => Math.abs(x.endQuality - q) < Math.abs(a.endQuality - q) ? x : a);
+  const t = m.endQuality > m.startQuality ? Math.min(1, Math.max(0, (q - m.startQuality) / (m.endQuality - m.startQuality))) : 0;
+  return m.modifierAtStart + (m.modifierAtEnd - m.modifierAtStart) * t;
+}
+function qualityEffects(mods) {
+  const by = new Map();
+  for (const m of (mods || [])) { const k = clean(m.propertyName || m.propertyKey); if (k) (by.get(k) || by.set(k, []).get(k)).push(m); }
+  return [...by].map(([k, ms]) => {
+    const add = ms.some(m => m.additive) ? 1 : 0;
+    const f = q => { const v = qualityAt(ms, q); return Math.round((add ? v : (v - 1) * 100) * 10) / 10; };
+    return [k, add, f(750), f(1000)];
+  });
+}
 
 export function buildBlueprints(cb, version, missions) {
   const bpGroups = missions?.bpGroups || new Map();
@@ -14,7 +32,8 @@ export function buildBlueprints(cb, version, missions) {
     const tier = (b.tiers || [])[0] || {};
     const o = { n: name, g: b.gear || '', ty: b.type || '', st: b.subtype || '', t: tier.craftTimeSeconds || 0,
                 sl: (tier.slots || []).map(sl => { const op = (sl.options || [])[0] || {};
-                  return [clean(sl.name), op.type === 'item' ? 'i' : 'r', clean(op.resourceName || op.itemName), +op.quantity || 0, op.minQuality || 0]; }) };
+                  const r = [clean(sl.name), op.type === 'item' ? 'i' : 'r', clean(op.resourceName || op.itemName), +op.quantity || 0, op.minQuality || 0];
+                  const qe = qualityEffects(sl.modifiers); if (qe.length) r.push(qe); return r; }) };
     if (b.manufacturer) o.mf = clean(b.manufacturer);
     if (b.isDefault) o.d = 1;
     const ms = bpGroups.get(b.guid);
