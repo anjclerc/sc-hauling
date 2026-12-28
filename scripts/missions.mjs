@@ -6,7 +6,7 @@
 //   S[i] = [nom interne, nom affiché, [noms des rangs], [réputation minimale de chaque rang]]
 //   F[i] = nom de la faction
 //   M[i] = { t: titre, f: faction, ty: type, ca: catégorie, s: échelle (-1 = aucune), r0: rang min, r1: rang max (null = aucun),
-//            u: [récompense min, max] aUEC, bi: coût d'entrée (aUEC), ac: où l'accepter, lo: lieux de la mission (15 max, loN = total), sy: systèmes, n: nombre de variantes, rep: réputation gagnée,
+//            u: [récompense min, max] aUEC, bi: coût d'entrée (aUEC), ac: où l'accepter, lo: lieux de la mission (15 max, loN = total), sy: systèmes, n: nombre de variantes, rep: réputation gagnée, rg: [[faction, échelle, quantité]] réputations que la mission fait monter, rf: faction du rang demandé (si ≠ f),
 //            il: illégale, once: une seule fois, solo: non partageable,
 //            pre: { n: nombre de missions à finir, g: [missions qui débloquent] } | { ev: événement, pts: points },
 //            intro: [missions d'introduction à finir], un: [missions débloquées], lk: [blocages de réputation], bp: nb de pools de blueprints,
@@ -137,8 +137,10 @@ export function buildMissions(md, version) {
     const f = fac(c.factionGuid), title = clean(c.title) || c.debugName;
     const key = [f, title, s, r0, r1].join('|');
     let g = gByKey.get(key);
+    // faction chez qui le rang est demandé (ex. mission de la Mercenary Guild qui demande un rang chez Eckhart Security)
+    const rgu = (c.minStanding || c.maxStanding)?.factions?.[0]?.guid, rf = rgu ? fac(rgu) : f;
     if (!g) {
-      g = { t: title, f, ty: clean(c.missionType), ca: c.category, s, r0, r1, u: [Infinity, 0], sy: new Set(), n: 0, rep: 0,
+      g = { rf, t: title, f, ty: clean(c.missionType), ca: c.category, s, r0, r1, u: [Infinity, 0], sy: new Set(), n: 0, rep: 0, rg: new Map(),
             il: 0, once: 0, solo: 0, gb: new Set(), nb: 0, mg: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set(), li: new Set(), z: new Set(), _en: new Map(), _ho: new Map() };
       gByKey.set(key, g); groups.push(g);
     }
@@ -159,7 +161,12 @@ export function buildMissions(md, version) {
     if (!c.hideInMobiGlas) g.mg = 1;
     if (c.canBeShared === false) g.solo = 1;
     const fr = md.factionRewardsPools?.[c.factionRewardsIndex];
-    if (Array.isArray(fr)) { const own = fr.find(x => x.factionGuid === c.factionGuid) || fr[0]; if (own?.amount > g.rep) g.rep = own.amount; }
+    if (Array.isArray(fr)) {
+      const own = fr.find(x => x.factionGuid === c.factionGuid) || fr[0]; if (own?.amount > g.rep) g.rep = own.amount;
+      // Toutes les réputations que la mission fait monter : faction + échelle (Standing, Security, Hauling, guilde…) + quantité max
+      for (const x of fr) { const si = scopeIdx.get(x.scopeGuid); if (si == null || !(x.amount > 0)) continue;
+        const k = fac(x.factionGuid) + '|' + si; if (!(g.rg.get(k) >= x.amount)) g.rg.set(k, x.amount); }
+    }
     const cct = c.prerequisites?.completedContractTags;
     if (cct?.tags?.length) g._pre.push(cct);
     for (const it of (c.requiredIntros || [])) g._intro.add(it.debugName);
@@ -195,6 +202,8 @@ export function buildMissions(md, version) {
     const o = { t: g.t, f: g.f, ty: g.ty, ca: g.ca, s: g.s, r0: g.r0, r1: g.r1,
                 u: g.u[1] ? [g.u[0], g.u[1]] : null, sy: [...g.sy].sort(), n: g.n };
     if (g.rep) o.rep = g.rep;
+    if (g.rf !== g.f && g.s >= 0) o.rf = g.rf;   // rang demandé chez une autre faction que celle de la mission
+    if (g.rg.size) o.rg = [...g.rg].map(([k, a]) => [...k.split('|').map(Number), a]);   // [faction, échelle, quantité]
     if (g.il) o.il = 1;
     if (g.bi) o.bi = g.bi;
     if (g.ac.size) o.ac = [...g.ac].sort();
