@@ -1,0 +1,449 @@
+{
+ "source": "Starmap du mobiGlas, relevé en jeu (vidéo + lecture locale, projet sc-releve)",
+ "jeu": "5.0.0-LIVE.13486822",
+ "date": "2026-12-28",
+ "L": [
+  {
+   "n": "Baltz's Main Site",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Barraclough's Main Site",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Burchard's Main Site",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Center R1YW67",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "M,L",
+   "pc": {
+    "L": 3,
+    "M": 2
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Center W9IG05",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Central NOUY29",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Complex L2EO13",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "XL",
+   "pc": {
+    "XL": 4
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Complex U3QN17",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "M",
+   "pc": {
+    "M": 2
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Hub G7DD04",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Hub T4UC27",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "M,L",
+   "pc": {
+    "L": 3,
+    "M": 2
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Main Site I2EE57",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "M",
+   "pc": {
+    "M": 2
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Covalex Main Site J6IT41",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Devera's Square",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Dohm's Complex",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Drury's Capital",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Martucci's Main Site",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Nam's Hub",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Rayari Embleton Hub",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "XL",
+   "pc": {
+    "XL": 4
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Rayari Fakier Complex",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Shubin Center FTK-723",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "XL",
+   "pc": {
+    "XL": 4
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Shubin Complex FOE-759",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Shubin Hub EBN-082",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Shubin Hub MGB-229",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "pads": "L",
+   "pc": {
+    "L": 3
+   },
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Shubin Operations SIO-397",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  },
+  {
+   "n": "Spooner's Operations",
+   "k": "o",
+   "sy": "Nyx",
+   "pl": "Nyx I",
+   "d": "2026-12-28",
+   "cb": [
+    "AOS",
+    "ITG",
+    "MERC",
+    "PRSNL",
+    "URW"
+   ],
+   "jur": "Ungoverned"
+  }
+ ]
+}

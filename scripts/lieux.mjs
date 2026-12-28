@@ -93,3 +93,39 @@ export async function buildLieux(getJson) {
   }).sort((a, b) => a.n.localeCompare(b.n));
   return { data: { src: ['api.uexcorp.uk', 'starcitizen.tools'], P }, count: P.length, wiki: nWiki, vehicles: nVeh };
 }
+
+// ---------- Relevé en jeu (data/releve-jeu.json, fait à la main avec le projet local sc-releve) ----------
+// Ajoute les lieux que les sources publiques n'ont pas (ex. avant-postes de Nyx I) et complète les autres.
+// Renvoie aussi un contrôle : ce qui contredit les sources externes, ce qu'elles savent en plus, et si le relevé est périmé.
+const keyName = n => String(n || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/I/g, '1');
+const minor = v => (String(v || '').match(/^(\d+\.\d+)/) || [])[1] || '';
+export function mergeReleve(P, rel, gameVersion, today = new Date()) {
+  const ctl = { date: rel?.date, jeu: rel?.jeu, ajoutes: 0, completes: 0, conflits: [], en_plus_ailleurs: [], a_refaire: [] };
+  if (!rel?.L?.length) return ctl;
+  if (gameVersion && minor(gameVersion) && minor(gameVersion) !== minor(rel.jeu))
+    ctl.a_refaire.push(`nouvelle version du jeu : ${gameVersion} (relevé fait en ${rel.jeu})`);
+  const age = (today - new Date(rel.date)) / 864e5;
+  if (age > 90) ctl.a_refaire.push(`relevé vieux de ${Math.round(age)} jours`);
+  const byKey = new Map(P.map(p => [keyName(p.n), p]));
+  for (const r of rel.L) {
+    const p = byKey.get(keyName(r.n));
+    if (!p) {
+      const o = { i: 'r:' + keyName(r.n).toLowerCase(), n: r.n, k: r.k, sy: r.sy, rj: r.d };
+      if (r.pl) o.pl = r.pl;
+      if (r.pads) o.pads = r.pads;
+      if (r.pc) o.pc = r.pc;
+      if (r.cb) o.cb = r.cb;
+      P.push(o); ctl.ajoutes++;
+      continue;
+    }
+    // le lieu existe ailleurs : on complète sans écraser, et on signale les désaccords
+    p.rj = r.d;
+    if (r.cb) p.cb = r.cb;
+    if (r.pc) p.pc = r.pc;
+    if (r.pads && !p.pads) { p.pads = r.pads; delete p.pw; ctl.completes++; }
+    else if (r.pads && p.pads && p.pads !== r.pads) ctl.conflits.push(`${r.n} : pads ${p.pads} (${p.pw ? 'wiki' : 'UEX'}) ≠ ${r.pads} (relevé)`);
+    else if (!r.pads && p.pads) ctl.en_plus_ailleurs.push(`${r.n} : pads ${p.pads} (${p.pw ? 'wiki' : 'UEX'}), aucun lu dans le relevé`);
+  }
+  P.sort((a, b) => a.n.localeCompare(b.n));
+  return ctl;
+}

@@ -18,7 +18,7 @@ import { buildMining } from './mining.mjs';
 import { buildMissions } from './missions.mjs';
 import { buildBlueprints, fetchBpImages } from './blueprints.mjs';
 import { buildCargo } from './cargo.mjs';
-import { buildLieux } from './lieux.mjs';
+import { buildLieux, mergeReleve } from './lieux.mjs';
 
 const UA = { 'User-Agent': 'SC-Hauling data updater (https://github.com/anjclerc/sc-hauling)' };
 const DATA = new URL('../data/', import.meta.url);
@@ -173,10 +173,15 @@ async function updateBpImages() {
 async function updateLieux() {
   const { data, count, wiki, vehicles } = await buildLieux(getJson);
   if (wiki < 100) throw new Error(`seulement ${wiki} pages wiki trouvées`);
+  // Relevé en jeu (fichier fait à la main) : ajouté / comparé ; le contrôle va dans data/releve-controle.json
+  const ctl = mergeReleve(data.P, await readJson('releve-jeu.json'), meta.missions?.version);
+  if (ctl.date) data.src.push('relevé en jeu ' + ctl.date);
+  if (JSON.stringify(await readJson('releve-controle.json')) !== JSON.stringify(ctl)) await writeJson('releve-controle.json', ctl);
+  console.log(`relevé en jeu (${ctl.date || 'aucun'}) : ${ctl.ajoutes} ajoutés, ${ctl.completes} complétés, ${ctl.conflits.length} désaccords, ${ctl.en_plus_ailleurs.length} infos en plus ailleurs, ${ctl.a_refaire.length ? 'À REFAIRE' : 'à jour'}`);
   const changed = JSON.stringify(await readJson('lieux.json')) !== JSON.stringify(data);
   if (changed) await writeJson('lieux.json', data);
   console.log(`lieux : ${count} (wiki ${wiki}, sortie de véhicules ${vehicles}) — ${changed ? 'mis à jour' : 'inchangé'}`);
-  return { source: 'api.uexcorp.uk + starcitizen.tools', places: count, wiki, vehicles, changed };
+  return { source: 'api.uexcorp.uk + starcitizen.tools' + (ctl.date ? ' + relevé en jeu' : ''), places: data.P.length, releve: ctl.date ? { date: ctl.date, ajoutes: ctl.ajoutes, alertes: ctl.conflits.length + ctl.en_plus_ailleurs.length + ctl.a_refaire.length } : undefined, wiki, vehicles, changed };
 }
 
 const meta = (await readJson('meta.json')) || {};

@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  issues: write   # ticket « Relevé en jeu à contrôler »
 
 concurrency:
   group: update-data
@@ -40,6 +41,28 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Mise à jour automatique des données"
             git push
+          fi
+      - name: Contrôle du relevé en jeu
+        # Ouvre (ou met à jour) un ticket si le relevé en jeu contredit une source externe, si une source en sait plus,
+        # ou s'il est à refaire (nouvelle version du jeu, plus de 90 jours). Ferme le ticket quand tout est revenu en ordre.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=data/releve-controle.json
+          [ -f "$f" ] || exit 0
+          titre="Relevé en jeu à contrôler"
+          n=$(jq '(.conflits|length)+(.en_plus_ailleurs|length)+(.a_refaire|length)' "$f")
+          num=$(gh issue list --state open --search "\"$titre\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$n" -gt 0 ]; then
+            corps=$(jq -r '"Relevé du " + .date + " (jeu " + .jeu + ").\n\n"
+              + (if (.a_refaire|length)>0 then "## À refaire\n" + (.a_refaire|map("- "+.)|join("\n")) + "\n\n" else "" end)
+              + (if (.conflits|length)>0 then "## Désaccords avec les sources externes\n" + (.conflits|map("- "+.)|join("\n")) + "\n\n" else "" end)
+              + (if (.en_plus_ailleurs|length)>0 then "## Infos en plus dans les sources externes\n" + (.en_plus_ailleurs|map("- "+.)|join("\n")) + "\n\n" else "" end)
+              + "Mettre à jour : nouvelle vidéo de la starmap → projet local sc-releve (decoupe-video.py puis export-sc-hauling.py) → data/releve-jeu.json."' "$f")
+            if [ -n "$num" ]; then gh issue edit "$num" --body "$corps"; else gh issue create --title "$titre" --body "$corps"; fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "Plus rien à signaler : le relevé en jeu est de nouveau cohérent avec les sources."
           fi
       - name: Signaler un échec
         if: steps.run.outcome == 'failure'
