@@ -40,8 +40,9 @@ export function buildMissions(md, version) {
     return facIdx.get(name);
   };
 
-  // Missions retenues : visibles, pas des sous-missions, pas liées à un événement inactif
-  const live = (md.contracts || []).filter(c => !c.hideInMobiGlas && !c.parentId &&
+  // Missions retenues : visibles (mobiGlas, ou terminal de guilde / tableau d'annonces), pas des sous-missions,
+  // pas liées à un événement inactif. Les missions des halls de guilde sont « masquées du mobiGlas » mais ont un « board ».
+  const live = (md.contracts || []).filter(c => (!c.hideInMobiGlas || c.board) && !c.parentId &&
     !(c.requiredScenarios?.length && !c.requiredScenarios.some(s => s.enabled)));
 
   // ---- Zones (régions scmdb) et table des lieux ----
@@ -138,7 +139,7 @@ export function buildMissions(md, version) {
     let g = gByKey.get(key);
     if (!g) {
       g = { t: title, f, ty: clean(c.missionType), ca: c.category, s, r0, r1, u: [Infinity, 0], sy: new Set(), n: 0, rep: 0,
-            il: 0, once: 0, solo: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set(), li: new Set(), z: new Set(), _en: new Map(), _ho: new Map() };
+            il: 0, once: 0, solo: 0, gb: new Set(), nb: 0, mg: 0, _pre: [], _intro: new Set(), _give: new Set(), lk: new Set(), bp: 0, bi: 0, _bps: new Set(), ac: new Set(), lo: new Set(), li: new Set(), z: new Set(), _en: new Map(), _ho: new Map() };
       gByKey.set(key, g); groups.push(g);
     }
     g.n++;
@@ -151,6 +152,11 @@ export function buildMissions(md, version) {
     for (const id of ids) { const n = clean(md.locationPools?.[id]?.name); if (n) g.lo.add(n); const li = locIdx(id); if (li >= 0) g.li.add(li); }   // où elle se déroule
     for (const r of (c.pyroRegion || [])) { const z = zoneIdx.get('Region' + r); if (z != null) g.z.add(z); }
     if (c.onceOnly) g.once = 1;
+    // Où l'accepter : terminal d'une guilde (hall de guilde), tableau d'annonces, ou mobiGlas
+    const board = c.board && md.boardPools?.[c.board.id];
+    if (board?.kind === 'notice') g.nb = 1;
+    else if (board) for (const t of (board.terminals || [])) { const n = clean(md.factions?.[t.guildGuid]?.name); if (n) g.gb.add(n); }
+    if (!c.hideInMobiGlas) g.mg = 1;
     if (c.canBeShared === false) g.solo = 1;
     const fr = md.factionRewardsPools?.[c.factionRewardsIndex];
     if (Array.isArray(fr)) { const own = fr.find(x => x.factionGuid === c.factionGuid) || fr[0]; if (own?.amount > g.rep) g.rep = own.amount; }
@@ -192,6 +198,9 @@ export function buildMissions(md, version) {
     if (g.il) o.il = 1;
     if (g.bi) o.bi = g.bi;
     if (g.ac.size) o.ac = [...g.ac].sort();
+    if (g.gb.size) o.gb = [...g.gb].sort();   // guildes dont le terminal (hall de guilde) propose la mission
+    if (g.nb) o.nb = 1;                       // tableau d'annonces (Nyx I)
+    if ((g.gb.size || g.nb) && !g.mg) o.hm = 1;   // absente du mobiGlas : seulement au terminal
     if (g.lo.size) { const lo = [...g.lo].sort(); o.lo = lo.slice(0, 15); if (lo.length > 15) o.loN = lo.length; }
     if (g.li.size) o.li = [...g.li].sort((a, b) => a - b);
     const zs = new Set(g.z); for (const li of g.li) for (const z of LL[li][2]) zs.add(z);
