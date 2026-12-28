@@ -70,13 +70,16 @@ export async function buildLieux(getJson) {
     if (t.type === 'vehicle_rent') b.vr = 1;
     if (t.type === 'vehicle_buy') b.vb = 1;
     if (/^commodity/.test(t.type) && t.max_container_size > (b.box || 0)) b.box = t.max_container_size;
+    // Équipements notés au niveau du terminal (plus complet que la fiche du lieu) : quai Hull, monte-charge, port d'amarrage
+    for (const [k, l] of [['has_loading_dock', 'D'], ['has_freight_elevator', 'E'], ['has_docking_port', 'P']]) if (t[k] === 1) (b.tf ||= new Set()).add(l);
   }
   const wiki = await wikiTexts(places.map(p => p.n), getJson);
   let nWiki = 0, nVeh = 0;
   const P = places.map(p => {
     const x = p.x, o = { i: p.k + ':' + p.id, n: p.n, k: p.k, sy: p.sy };
     if (p.pl) o.pl = p.pl; if (p.mo) o.mo = p.mo; if (p.or) o.or = p.or;
-    const f = Object.entries(FLAGS).filter(([key]) => x[key]).map(([, l]) => l).join('');
+    const tf = byPlace[p.k + ':' + p.id]?.tf;
+    const f = [...new Set([...Object.entries(FLAGS).filter(([key]) => x[key]).map(([, l]) => l), ...(tf || [])])].join('');
     if (f) o.f = f;
     const w = wiki[p.n] ? parseWiki(wiki[p.n]) : null;
     if (wiki[p.n]) { o.w = 1; nWiki++; }
@@ -85,7 +88,7 @@ export async function buildLieux(getJson) {
     else if (w?.pads != null) { o.pads = w.pads; o.pw = 1; }   // pw : pads lus sur le wiki
     if (w?.hg) o.hg = w.hg;
     if (w?.veh != null) { o.veh = w.veh; if (w.veh) nVeh++; }
-    Object.assign(o, byPlace[o.i] || {});
+    const { tf: _tf, ...bp } = byPlace[o.i] || {}; Object.assign(o, bp);
     return o;
   }).sort((a, b) => a.n.localeCompare(b.n));
   return { data: { src: ['api.uexcorp.uk', 'starcitizen.tools'], P }, count: P.length, wiki: nWiki, vehicles: nVeh };
