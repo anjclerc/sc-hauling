@@ -688,7 +688,7 @@ details.uexsend label.chk input{width:auto}
       <span id="msRanks" style="display:contents"></span>
       <label>Système<select id="msSys"><option value="">Tous</option><option>Stanton</option><option>Pyro</option><option>Nyx</option></select></label>
       <label>Hall de guilde<select id="msGh"><option value="">Toutes les missions</option><option value="only">Uniquement au terminal d'une guilde</option><option value="hide">Sans les missions de hall</option></select></label>
-      <label>Fait monter<select id="msRep"><option value="">Toutes les réputations</option><option value="FactionReputation">Standing</option><option value="Security">Security</option><option value="Hauling">Hauling</option><option value="BountyHunter">Bounty Hunting</option><option value="Guild">Guilde</option><option value="Affinity">Affinité</option></select></label>
+      <label>Fait monter<select id="msRep"><option value="">Toutes les réputations</option></select></label>
       <label>Missions illégales<select id="msIll"><option value="">Affichées</option><option value="hide">Exclues</option><option value="only">Uniquement les illégales</option></select></label>
       <label>Zone (là où je suis)<select id="msZone"><option value="">Toutes les zones</option></select></label>
       <label>Rechercher une mission<input id="msSearch" placeholder="ex. Ambush, Fallow Field" autocomplete="off"></label>
@@ -1046,7 +1046,7 @@ let state = { terminals:{}, commodities:{}, prices:[], vehicles:[], fleet: LS.ge
 let checks = LS.get('checks', []);
 let filters = Object.assign({ship:'', cargo:46, budget:0, priceMode:'last'}, LS.get('filters', {}));
 // Version de la page : à changer à chaque publication (date-heure, comparée comme du texte).
-const APP_VERSION = '2026-12-28T14:25';
+const APP_VERSION = '2026-12-28T14:38';
 const SITE_URL = 'https://anjclerc.github.io/sc-hauling/';
 // Dictionnaire français → anglais (textes affichés). Les clés sont comparées espaces normalisés.
 const I18N_EN = {
@@ -4035,7 +4035,7 @@ function fillMissionFactions(){
   sel.innerHTML = `<option value="-1">🌐 Toutes les factions (${MS.M.length})</option>` + order.map(i=>`<option value="${i}">${esc(MS.F[i])} (${count[i]})</option>`).join('');
   const saved = LS.get('msFac', 'Headhunters'), si = MS.F.indexOf(saved);
   sel.value = saved === '*' ? -1 : si >= 0 && count[si] ? si : order[0];
-  const sys = LS.get('msSys', ''); $('#msSys').value = sys; $('#msIll').value = LS.get('msIll', ''); $('#msGh').value = LS.get('msGh', ''); $('#msRep').value = LS.get('msRep', '');
+  const sys = LS.get('msSys', ''); $('#msSys').value = sys; $('#msIll').value = LS.get('msIll', ''); $('#msGh').value = LS.get('msGh', '');
   if(MS.Z){ $('#msZone').innerHTML = '<option value="">Toutes les zones</option>' + MS.Z.map((z,i)=>`<option value="${i}">${esc(z[1])}${z[3].length ? ' — '+esc(z[3].slice(0,4).join(', ')) : ''}</option>`).join(''); $('#msZone').value = LS.get('msZone', ''); }
   else $('#msZone').closest('label').hidden = true;
 }
@@ -4374,7 +4374,14 @@ async function renderMissions(){
   if(!BP) loadBlueprints().then(b=>{ if(b && msMode==='missions') renderMissions(); });
   if(!MS){ await loadMissions(); if(!MS){ $('#msBody').innerHTML = '<div class="panel empty">Données des missions indisponibles (connexion au site nécessaire).</div>'; return; } }
   fillMissionFactions();
-  const f = +$('#msFac').value, sys = $('#msSys').value, q = $('#msSearch').value.trim().toLowerCase(), zone = $('#msZone').value, ill = $('#msIll').value, gh = $('#msGh').value, rp = $('#msRep').value;
+  const f = +$('#msFac').value, sys = $('#msSys').value, q = $('#msSearch').value.trim().toLowerCase(), zone = $('#msZone').value, ill = $('#msIll').value, gh = $('#msGh').value;
+  // « Fait monter » : seulement les réputations que donnent les missions de la faction choisie (Eckhart : Standing, Security…)
+  let rp = '';
+  { const labs = new Set(); MS.M.forEach(m=>{ if(f < 0 || m.f===f) (m.rg||[]).forEach(r=>labs.add(scLabel(r[1]))); });
+    const order = ['Standing','Security','Hauling','Bounty Hunting','Guilde','Affinité'], sel = $('#msRep'), cur = sel.value || LS.get('msRep', '');
+    const ks = [...labs].sort((a,b)=>((order.indexOf(a)+1)||99)-((order.indexOf(b)+1)||99) || a.localeCompare(b));
+    sel.innerHTML = '<option value="">Toutes les réputations</option>' + ks.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');
+    sel.value = ks.includes(cur) ? cur : ''; rp = sel.value; }
   // Une liste de rangs par échelle de réputation utilisée par la faction
   const all = f < 0;   // toutes les factions : chaque mission est jugée avec le rang de sa propre faction
   const scopes = all ? [] : [...new Set(MS.M.filter(m=>m.f===f && m.s>=0).map(m=>m.s))];
@@ -4385,7 +4392,7 @@ async function renderMissions(){
   if(all) $('#msRanks').innerHTML = '<span class="hint" style="align-self:center">Rangs : chaque mission utilise votre rang chez sa faction (Réglages › « Mes rangs chez les contractors »).</span>'
   const nTest = Object.keys(msTestRank).length;
   if(all && nTest) $('#msRanks').insertAdjacentHTML('beforeend', `<span class="pill warn" style="align-self:center">🔍 ${nTest} rang${nTest>1?'s':''} en test <button class="lnk2" data-msrkreset="1" title="Revenir à mes rangs (Réglages)">↺</button></span>`);
-  const list = MS.M.map((m,i)=>({m,i,st:msStatus(m)})).filter(x=>(all || x.m.f===f) && (!sys || x.m.sy.includes(sys)) && (ill!=='hide' || !x.m.il) && (ill!=='only' || x.m.il) && (gh!=='only' || x.m.gb || x.m.nb) && (gh!=='hide' || !x.m.hm) && (!rp || (x.m.rg||[]).some(r=>MS.S[r[1]][0].startsWith(rp))) && (zone==='' || (x.m.z||[]).includes(+zone)) && (!q || x.m.t.toLowerCase().includes(q) || (x.m.gb||[]).some(g=>g.toLowerCase().includes(q)) || x.m.ty.toLowerCase().includes(q) || (x.m.ac||[]).some(l=>l.toLowerCase().includes(q)) || (x.m.lo||[]).some(l=>l.toLowerCase().includes(q))));
+  const list = MS.M.map((m,i)=>({m,i,st:msStatus(m)})).filter(x=>(all || x.m.f===f) && (!sys || x.m.sy.includes(sys)) && (ill!=='hide' || !x.m.il) && (ill!=='only' || x.m.il) && (gh!=='only' || x.m.gb || x.m.nb) && (gh!=='hide' || !x.m.hm) && (!rp || (x.m.rg||[]).some(r=>scLabel(r[1])===rp)) && (zone==='' || (x.m.z||[]).includes(+zone)) && (!q || x.m.t.toLowerCase().includes(q) || (x.m.gb||[]).some(g=>g.toLowerCase().includes(q)) || x.m.ty.toLowerCase().includes(q) || (x.m.ac||[]).some(l=>l.toLowerCase().includes(q)) || (x.m.lo||[]).some(l=>l.toLowerCase().includes(q))));
   const by = st => list.filter(x=>x.st.st===st);
   const ok = by('ok'), locked = by('locked'), over = by('over');
   const sortR = (a,b)=> (b.m.u?.[1]||0)-(a.m.u?.[1]||0) || a.m.t.localeCompare(b.m.t);
@@ -4412,7 +4419,7 @@ function goMission(i){
   $('#msSearch').value = ''; $('#msSys').value = ''; LS.set('msSys', ''); $('#msZone').value = ''; LS.set('msZone', '');
   if(($('#msIll').value==='hide' && m.il) || ($('#msIll').value==='only' && !m.il)) $('#msIll').value = '';
   if(($('#msGh').value==='only' && !m.gb && !m.nb) || ($('#msGh').value==='hide' && m.hm)) $('#msGh').value = '';
-  if($('#msRep').value && !(m.rg||[]).some(r=>MS.S[r[1]][0].startsWith($('#msRep').value))) $('#msRep').value = '';
+  if($('#msRep').value && !(m.rg||[]).some(r=>scLabel(r[1])===$('#msRep').value)){ $('#msRep').value = ''; LS.set('msRep', ''); }
   renderMissions().then(()=>{ const el = $('#ms-'+i); if(!el) return; el.closest('details.mssec')?.setAttribute('open',''); el.open = true;
     scrollToEl(el, true); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'), 1800); });
 }
